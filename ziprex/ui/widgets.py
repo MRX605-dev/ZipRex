@@ -3,7 +3,24 @@ import sys
 import tty
 import termios
 import select
-from .colors import Colors
+
+try:
+	from colorama import init, Fore, Style
+	init(autoreset=False)
+except ImportError:
+	class Fore:
+		RED = GREEN = YELLOW = CYAN = MAGENTA = BLUE = WHITE = RESET = ""
+	class Style:
+		BRIGHT = RESET_ALL = NORMAL = ""
+
+B = Style.BRIGHT
+R = Style.RESET_ALL
+C = Fore.CYAN
+G = Fore.GREEN
+Y = Fore.YELLOW
+M = Fore.MAGENTA
+W = Fore.WHITE
+RD = Fore.RED
 
 def _get_key():
 	fd = sys.stdin.fileno()
@@ -47,92 +64,68 @@ WORD_MAP = {
 	"13": 13, "thirteen": 13, "m": 13, "xiii": 13,
 }
 
-def draw_line(char="─", width=56, color=Colors.C):
-	print(f"{color}{char * width}{Colors.RST}")
-
-def draw_box_top(title="", width=56):
+def draw_box_top(title="", width=52):
 	if title:
 		pad = width - len(title) - 4
 		left = max(0, pad // 2)
 		right = max(0, pad - left)
-		print(f"{Colors.C}┌{'─' * left}[ {Colors.BR}{Colors.W}{title}{Colors.RST}{Colors.C} ]{'─' * right}┐{Colors.RST}")
+		print(f"{B}{C}┌{'─' * left}[ {W}{title}{C} ]{'─' * right}┐{R}")
 	else:
-		print(f"{Colors.C}┌{'─' * width}┐{Colors.RST}")
+		print(f"{B}{C}┌{'─' * width}┐{R}")
 
-def draw_box_bottom(width=56):
-	print(f"{Colors.C}└{'─' * width}┘{Colors.RST}")
+def draw_box_bottom(width=52):
+	print(f"{B}{C}└{'─' * width}┘{R}")
 
-def draw_box_row(text, width=56, color=Colors.W):
+def draw_box_row(text, width=52):
 	visible = text
-	for code in [Colors.C, Colors.G, Colors.Y, Colors.R, Colors.M, Colors.B, Colors.W, Colors.RST, Colors.BR]:
-		visible = visible.replace(str(code), "")
+	for code in [str(C), str(G), str(Y), str(RD), str(M), str(W), str(B), str(R), "\033[0m", "\033[1m"]:
+		visible = visible.replace(code, "")
 	pad = max(0, width - len(visible) - 2)
-	print(f"{Colors.C}│{Colors.RST} {color}{text}{Colors.RST}{' ' * pad} {Colors.C}│{Colors.RST}")
+	print(f"{B}{C}│{R} {B}{text}{R}{' ' * pad} {B}{C}│{R}")
 
-def status_bar(version="1.0.0", author="MRX605", hint=""):
-	w = 56
-	left = f" ZipRex v{version} "
-	right = f" by {author} "
-	mid = hint if hint else ""
-	space = max(1, w - len(left) - len(right) - len(mid))
-	print(f"{Colors.M}{Colors.BR}{left}{Colors.RST}{Colors.C}{'─' * (space // 2)}{mid}{'─' * (space - space // 2)}{Colors.RST}{Colors.M}{Colors.BR}{right}{Colors.RST}")
+def status_bar(version="1.0.0", author="MRX605"):
+	print(f"{B}{M} ZipRex v{version} {C}{'─' * 22}{M} by {author} {R}")
 
-def zip_status_panel(zip_path=None, enc=None, width=56):
-	draw_box_top(" TARGET ", width)
+def zip_status_panel(zip_path=None, enc=None, width=52):
+	draw_box_top("TARGET", width)
 	if not zip_path:
-		draw_box_row(f"{Colors.Y}●{Colors.RST}  No ZIP loaded", width)
-		draw_box_row("   Pick an attack to load a file", width, Colors.W)
+		draw_box_row(f"{Y}No ZIP loaded{R}")
 	else:
 		name = os.path.basename(zip_path)
-		if len(name) > 40:
-			name = name[:37] + "..."
-		draw_box_row(f"{Colors.G}●{Colors.RST}  {Colors.BR}{name}{Colors.RST}", width)
-		enc_label = enc or "Unknown"
-		draw_box_row(f"   Encryption : {Colors.Y}{enc_label}{Colors.RST}  |  Status : {Colors.R}Locked{Colors.RST}", width)
+		if len(name) > 36:
+			name = name[:33] + "..."
+		draw_box_row(f"{G}{name}{R}")
+		draw_box_row(f"{Y}{enc or 'Unknown'}{R}  |  {RD}Locked{R}")
 	draw_box_bottom(width)
 
-def _render_menu(sections, flat, idx, version, author, zip_path, enc):
+def _render_menu(items, idx, version, author, zip_path, enc):
 	os.system("cls" if os.name == "nt" else "clear")
 	from .banner import BANNER
 	print(BANNER)
 	zip_status_panel(zip_path, enc)
 	print()
-	current_sec = None
-	for i, (sec, item) in enumerate(flat):
-		if sec != current_sec:
-			current_sec = sec
-			print(f"  {Colors.C}{Colors.BR}[ {sec} ]{Colors.RST}")
-			print()
+	for i, item in enumerate(items):
 		num = item.get("key", str(i + 1))
-		icon = item.get("icon", "•")
 		name = item.get("name", "")
-		desc = item.get("desc", "")
 		if i == idx:
-			print(f"  {Colors.G}{Colors.BR}▶ {num:>2}  {icon}  {name}{Colors.RST}")
-			print(f"      {Colors.C}{desc}{Colors.RST}")
+			print(f"  {B}{G}> {num:>2}  {name}{R}")
 		else:
-			print(f"    {Colors.W}{num:>2}  {icon}  {name}{Colors.RST}")
-			print(f"      {desc}")
-		print()
+			print(f"  {B}{W}  {num:>2}  {name}{R}")
 	print()
-	status_bar(version, author, "")
-	print(f"  {Colors.Y}↑↓ / W S  move    Enter select    type 1-13 or word{Colors.RST}")
+	status_bar(version, author)
+	print(f"  {B}{Y}Up/Down or W/S  |  Enter  |  type number{R}")
 
-def select_menu(sections, version="1.0.0", author="MRX605", zip_path=None, enc=None):
-	flat = []
-	for sec_title, items in sections:
-		for item in items:
-			flat.append((sec_title, item))
+def select_menu(items, version="1.0.0", author="MRX605", zip_path=None, enc=None):
 	idx = 0
-	total = len(flat)
+	total = len(items)
 	typed = ""
 
 	while True:
-		_render_menu(sections, flat, idx, version, author, zip_path, enc)
+		_render_menu(items, idx, version, author, zip_path, enc)
 		if typed:
-			print(f"  {Colors.C}>{Colors.RST} {typed}", flush=True)
+			print(f"  {B}{C}>{R} {B}{typed}{R}", flush=True)
 		else:
-			print(f"  {Colors.C}>{Colors.RST} ", end="", flush=True)
+			print(f"  {B}{C}>{R} ", end="", flush=True)
 
 		try:
 			key = _get_key()
@@ -143,21 +136,20 @@ def select_menu(sections, version="1.0.0", author="MRX605", zip_path=None, enc=N
 				line = input().strip()
 			except EOFError:
 				return None
-			key = None
 			typed = line
 			if not typed:
-				return flat[idx][1]
+				return items[idx]
 			k = _norm(typed)
 			mapped = WORD_MAP.get(k)
 			if mapped is not None:
 				if mapped == 0:
 					return {"action": "exit"}
-				for i, (_, item) in enumerate(flat):
+				for item in items:
 					if str(item.get("key", "")) == str(mapped):
 						return item
 				if 1 <= mapped <= total:
-					return flat[mapped - 1][1]
-			for i, (_, item) in enumerate(flat):
+					return items[mapped - 1]
+			for item in items:
 				if k == str(item.get("key", "")).lower() or k == _norm(item.get("name", "")):
 					return item
 			typed = ""
@@ -178,17 +170,17 @@ def select_menu(sections, version="1.0.0", author="MRX605", zip_path=None, enc=N
 				if mapped is not None:
 					if mapped == 0:
 						return {"action": "exit"}
-					for i, (_, item) in enumerate(flat):
+					for item in items:
 						if str(item.get("key", "")) == str(mapped):
 							return item
 					if 1 <= mapped <= total:
-						return flat[mapped - 1][1]
-				for i, (_, item) in enumerate(flat):
+						return items[mapped - 1]
+				for item in items:
 					if k == str(item.get("key", "")).lower() or k == _norm(item.get("name", "")):
 						return item
 				typed = ""
 				continue
-			return flat[idx][1]
+			return items[idx]
 		if key == "ESC":
 			typed = ""
 			continue
@@ -202,13 +194,13 @@ def select_menu(sections, version="1.0.0", author="MRX605", zip_path=None, enc=N
 def confirm_yes_no(prompt="Continue?", default=True):
 	choice = 0 if default else 1
 	while True:
-		y_style = f"{Colors.G}{Colors.BR}▶ [Y] Yes{Colors.RST}" if choice == 0 else f"  {Colors.W}[Y] Yes{Colors.RST}"
-		n_style = f"{Colors.R}{Colors.BR}▶ [N] No{Colors.RST}" if choice == 1 else f"  {Colors.W}[N] No{Colors.RST}"
+		y = f"{B}{G}> [Y] Yes{R}" if choice == 0 else f"{B}{W}  [Y] Yes{R}"
+		n = f"{B}{RD}> [N] No{R}" if choice == 1 else f"{B}{W}  [N] No{R}"
 		def_hint = "Y" if default else "N"
-		print(f"\n  {Colors.C}{prompt}{Colors.RST}")
-		print(f"  {y_style}     {n_style}")
-		print(f"  {Colors.Y}← → move · Enter confirm · or type Y/N · default [{def_hint}]{Colors.RST}")
-		print(f"  {Colors.C}>{Colors.RST} ", end="", flush=True)
+		print(f"\n  {B}{C}{prompt}{R}")
+		print(f"  {y}     {n}")
+		print(f"  {B}{Y}Left/Right  |  Enter  |  Y/N  |  default [{def_hint}]{R}")
+		print(f"  {B}{C}>{R} ", end="", flush=True)
 		try:
 			key = _get_key()
 		except Exception:
@@ -226,14 +218,10 @@ def confirm_yes_no(prompt="Continue?", default=True):
 			continue
 		if key == "ENTER":
 			return choice == 0
-		if key == "LEFT" or key in ("y", "Y", "h", "a"):
-			if key in ("y", "Y"):
-				return True
+		if key == "LEFT" or key in ("h", "a"):
 			choice = 0
 			continue
-		if key == "RIGHT" or key in ("n", "N", "l", "d"):
-			if key in ("n", "N"):
-				return False
+		if key == "RIGHT" or key in ("l", "d"):
 			choice = 1
 			continue
 		if key in ("y", "Y"):
@@ -243,10 +231,10 @@ def confirm_yes_no(prompt="Continue?", default=True):
 
 def ask_default(prompt, default=""):
 	if default:
-		print(f"  {Colors.C}{prompt}{Colors.RST} {Colors.Y}[{default}]{Colors.RST}")
+		print(f"  {B}{C}{prompt}{R} {B}{Y}[{default}]{R}")
 	else:
-		print(f"  {Colors.C}{prompt}{Colors.RST}")
-	print(f"  {Colors.C}>{Colors.RST} ", end="", flush=True)
+		print(f"  {B}{C}{prompt}{R}")
+	print(f"  {B}{C}>{R} ", end="", flush=True)
 	try:
 		line = input().strip()
 	except EOFError:
@@ -260,16 +248,16 @@ def pick_from_list(title, options, allow_custom=True, custom_label="Custom path.
 	idx = 0
 	while True:
 		print()
-		draw_box_top(title, 50)
+		draw_box_top(title, 48)
 		for i, opt in enumerate(items):
 			label = os.path.basename(opt) if (isinstance(opt, str) and os.path.sep in opt) else opt
 			if i == idx:
-				draw_box_row(f"{Colors.G}▶ {i+1}. {label}{Colors.RST}", 50)
+				draw_box_row(f"{G}> {i+1}. {label}{R}")
 			else:
-				draw_box_row(f"  {i+1}. {label}", 50)
-		draw_box_bottom(50)
-		print(f"  {Colors.Y}↑↓ / W S · number · Enter{Colors.RST}")
-		print(f"  {Colors.C}>{Colors.RST} ", end="", flush=True)
+				draw_box_row(f"  {i+1}. {label}")
+		draw_box_bottom(48)
+		print(f"  {B}{Y}Up/Down or W/S  |  Enter  |  number{R}")
+		print(f"  {B}{C}>{R} ", end="", flush=True)
 		try:
 			key = _get_key()
 		except Exception:
@@ -309,13 +297,13 @@ def pick_from_list(title, options, allow_custom=True, custom_label="Custom path.
 					return ask_default("Enter path:", "")
 				return chosen
 
-def attack_panel(target, mode, total_hint="—", extra=None):
+def attack_panel(target, mode, total_hint="-", extra=None):
 	print()
-	draw_box_top(" ATTACK READY ", 56)
-	draw_box_row(f"Target  : {Colors.BR}{os.path.basename(target)}{Colors.RST}", 56)
-	draw_box_row(f"Mode    : {Colors.Y}{mode}{Colors.RST}", 56)
-	draw_box_row(f"Scope   : {Colors.C}{total_hint}{Colors.RST}", 56)
+	draw_box_top("ATTACK READY", 52)
+	draw_box_row(f"Target  : {os.path.basename(target)}")
+	draw_box_row(f"Mode    : {mode}")
+	draw_box_row(f"Scope   : {total_hint}")
 	if extra:
 		for k, v in extra.items():
-			draw_box_row(f"{k:<8}: {v}", 56)
-	draw_box_bottom(56)
+			draw_box_row(f"{k:<8}: {v}")
+	draw_box_bottom(52)

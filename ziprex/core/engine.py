@@ -34,9 +34,9 @@ class AttackEngine:
 			bar = "█" * filled + "░" * (bar_len - filled)
 			pct = f"{p:5.1f}%"
 		else:
-			bar = "▸ cracking..."
-			pct = "  —  "
-		pwd_show = (current_pwd[:22] + "…") if len(current_pwd) > 22 else current_pwd
+			bar = "> cracking..."
+			pct = "  -  "
+		pwd_show = (current_pwd[:22] + "...") if len(current_pwd) > 22 else current_pwd
 		print(
 			f"\r{Colors.C}│{Colors.RST} {Colors.G}{bar}{Colors.RST} {Colors.Y}{pct}{Colors.RST} "
 			f"│ {Colors.Y}{self.tried:,}{Colors.RST} │ {Colors.G}{rate:.1f}/s{Colors.RST} │ "
@@ -48,7 +48,7 @@ class AttackEngine:
 		self.found = password
 		print()
 		print(f"\n  {Colors.G}{'═' * 50}{Colors.RST}")
-		print(f"  {Colors.G}{Colors.BR}  ✓  PASSWORD FOUND{Colors.RST}")
+		print(f"  {Colors.G}{Colors.BR}  PASSWORD FOUND{Colors.RST}")
 		print(f"  {Colors.G}{'═' * 50}{Colors.RST}")
 		print(f"  {Colors.BR}{Colors.G}  {password}{Colors.RST}")
 		print(f"  {Colors.G}{'═' * 50}{Colors.RST}\n")

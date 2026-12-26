@@ -1,26 +1,28 @@
 import os
 from ..constants import AUTHOR, VERSION
-from .colors import Colors
 
 try:
 	from colorama import Fore, Style
 except ImportError:
 	class Fore:
-		CYAN = MAGENTA = YELLOW = ""
+		CYAN = MAGENTA = YELLOW = WHITE = ""
 	class Style:
 		BRIGHT = RESET_ALL = ""
 
+B = Style.BRIGHT
+R = Style.RESET_ALL
+
 BANNER = f"""
-{Fore.CYAN}{Style.BRIGHT}
+{B}{Fore.CYAN}
   ███████╗██╗██████╗ ██████╗ ███████╗██╗  ██╗
   ╚══███╔╝██║██╔══██╗██╔══██╗██╔════╝╚██╗██╔╝
     ███╔╝ ██║██████╔╝██████╔╝█████╗   ╚███╔╝ 
    ███╔╝  ██║██╔═══╝ ██╔══██╗██╔══╝   ██╔██╗ 
   ███████╗██║██║     ██║  ██║███████╗██╔╝ ██╗
   ╚══════╝╚═╝╚═╝     ╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝
-{Style.RESET_ALL}
-{Fore.MAGENTA}          Forgot it? ZipRex gets it back.{Style.RESET_ALL}
-{Fore.YELLOW}              by {AUTHOR}  |  v{VERSION}{Style.RESET_ALL}
+{R}
+{B}{Fore.MAGENTA}          Forgot it? ZipRex gets it back.{R}
+{B}{Fore.YELLOW}              by {AUTHOR}  |  v{VERSION}{R}
 """
 
 def clear():

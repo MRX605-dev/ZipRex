@@ -24,6 +24,23 @@ SESSION = {
 	"last_wordlist": None,
 }
 
+MENU_ITEMS = [
+	{"key": "1", "name": "Wordlist Attack", "action": "wordlist"},
+	{"key": "2", "name": "Common Passwords", "action": "common"},
+	{"key": "3", "name": "Digit Brute-Force", "action": "digits"},
+	{"key": "4", "name": "Letter Brute-Force", "action": "letters"},
+	{"key": "5", "name": "Date Attack", "action": "dates"},
+	{"key": "6", "name": "Pattern Attack", "action": "pattern"},
+	{"key": "7", "name": "Letter + Digit", "action": "letdig"},
+	{"key": "8", "name": "Name + Year", "action": "nameyear"},
+	{"key": "9", "name": "Hybrid Wordlist", "action": "hybrid"},
+	{"key": "10", "name": "Generate Wordlist", "action": "genwl"},
+	{"key": "11", "name": "Resume Attack", "action": "resume"},
+	{"key": "12", "name": "Check Updates", "action": "update"},
+	{"key": "13", "name": "About / Help", "action": "about"},
+	{"key": "0", "name": "Exit", "action": "exit"},
+]
+
 def _find_local_wordlists():
 	found = []
 	for pattern in ["*.txt", "wordlist*.txt", "pass*.txt", "*rockyou*", "common*.txt"]:
@@ -59,13 +76,13 @@ def _pick_zip():
 		return None
 	SESSION["zip_path"] = path
 	SESSION["enc"] = enc
-	info(f"Loaded · {Colors.Y}{enc}{Colors.RST} · {os.path.basename(path)}")
+	info(f"Loaded · {enc} · {os.path.basename(path)}")
 	return path, enc
 
 def _pick_wordlist():
 	locals_wl = _find_local_wordlists()
 	if locals_wl:
-		path = pick_from_list(" WORDLIST ", locals_wl, allow_custom=True)
+		path = pick_from_list("WORDLIST", locals_wl, allow_custom=True)
 	else:
 		default = SESSION.get("last_wordlist") or ""
 		path = ask_default("Wordlist path:", default)
@@ -91,56 +108,31 @@ def _start_attack(mode_name, total_hint, run_fn, extra=None):
 		info("Cancelled.")
 		return
 	engine = AttackEngine(path, enc)
-	print(f"\n  {Colors.Y}Ctrl+C to pause & save progress{Colors.RST}\n")
+	print(f"\n  {Colors.Y}Ctrl+C to pause and save{Colors.RST}\n")
 	run_fn(engine)
 
 def show_about():
 	os.system("cls" if os.name == "nt" else "clear")
 	print(BANNER)
-	draw_box_top(" ABOUT ZipRex ", 56)
-	draw_box_row(f"Tool     : {TOOL_NAME}", 56)
-	draw_box_row(f"Version  : {VERSION}", 56)
-	draw_box_row(f"Author   : {AUTHOR}", 56)
-	draw_box_row(f"Tagline  : Forgot it? ZipRex gets it back.", 56)
-	draw_box_row("", 56)
-	draw_box_row("Wordlist · Common · Digit · Letter · Date", 56)
-	draw_box_row("Pattern · Name+Year · Hybrid · Resume", 56)
-	draw_box_row("AES + ZipCrypto · Auto-Update · Pause", 56)
-	draw_box_row("", 56)
-	draw_box_row(f"GitHub   : github.com/{GITHUB_REPO}", 56)
-	draw_box_bottom(56)
+	draw_box_top("ABOUT", 52)
+	draw_box_row(f"Tool     : {TOOL_NAME}")
+	draw_box_row(f"Version  : {VERSION}")
+	draw_box_row(f"Author   : {AUTHOR}")
+	draw_box_row("Tagline  : Forgot it? ZipRex gets it back.")
+	draw_box_row("")
+	draw_box_row("Wordlist · Common · Digit · Letter · Date")
+	draw_box_row("Pattern · Name+Year · Hybrid · Resume")
+	draw_box_row("AES + ZipCrypto · Auto-Update · Pause")
+	draw_box_row("")
+	draw_box_row(f"GitHub   : github.com/{GITHUB_REPO}")
+	draw_box_bottom(52)
 	status_bar(VERSION, AUTHOR)
 	ask_default("Press Enter to return", "")
 
 def main_menu():
-	sections = [
-		("QUICK ATTACKS", [
-			{"key": "1", "icon": "📖", "name": "Wordlist Attack", "desc": "Try passwords from your list", "action": "wordlist"},
-			{"key": "2", "icon": "⚡", "name": "Common Passwords", "desc": "Top common list first, then deeper", "action": "common"},
-			{"key": "3", "icon": "🔢", "name": "Digit Brute-Force", "desc": "0000–9999 by length you choose", "action": "digits"},
-		]),
-		("SMART ATTACKS", [
-			{"key": "4", "icon": "🔤", "name": "Letter Brute-Force", "desc": "aaaa–zzzz / AAAA–ZZZZ", "action": "letters"},
-			{"key": "5", "icon": "📅", "name": "Date Attack", "desc": "All dates in a year range", "action": "dates"},
-			{"key": "6", "icon": "🎭", "name": "Pattern Attack", "desc": "Mask: ?d ?l ?u ?a ?s", "action": "pattern"},
-			{"key": "7", "icon": "🔀", "name": "Letter + Digit", "desc": "aaa000 · 000aaa · mixed", "action": "letdig"},
-			{"key": "8", "icon": "👤", "name": "Name + Year", "desc": "mrx2000 · 2000mrx · variants", "action": "nameyear"},
-		]),
-		("ADVANCED", [
-			{"key": "9", "icon": "🧬", "name": "Hybrid Wordlist", "desc": "Words + numbers / symbols", "action": "hybrid"},
-			{"key": "10", "icon": "🛠️", "name": "Generate Wordlist", "desc": "Build list from your hints", "action": "genwl"},
-			{"key": "11", "icon": "▶️", "name": "Resume Attack", "desc": "Continue from last Ctrl+C save", "action": "resume"},
-		]),
-		("SYSTEM", [
-			{"key": "12", "icon": "🔄", "name": "Check Updates", "desc": "Pull latest from GitHub", "action": "update"},
-			{"key": "13", "icon": "ℹ️", "name": "About / Help", "desc": "Version, features, credits", "action": "about"},
-			{"key": "0", "icon": "🚪", "name": "Exit", "desc": "Leave ZipRex", "action": "exit"},
-		]),
-	]
-
 	while True:
 		choice = select_menu(
-			sections,
+			MENU_ITEMS,
 			version=VERSION,
 			author=AUTHOR,
 			zip_path=SESSION.get("zip_path"),
@@ -198,7 +190,7 @@ def main_menu():
 			wl = None
 			if confirm_yes_no("Add a deeper wordlist after common?", default=False):
 				wl = _pick_wordlist()
-			_start_attack("Common → Deeper", "built-in common list" + (f" + {os.path.basename(wl)}" if wl else ""),
+			_start_attack("Common then Deeper", "built-in common list" + (f" + {os.path.basename(wl)}" if wl else ""),
 						  lambda eng: common_then_deeper(eng, wl))
 		elif action == "digits":
 			result = _pick_zip()
@@ -208,7 +200,7 @@ def main_menu():
 			try:
 				length = int(ask_default("Digit length:", "4"))
 				if length < 1 or length > 10:
-					error("Length must be 1–10")
+					error("Length must be 1-10")
 				else:
 					total = 10 ** length
 					_start_attack("Digit Brute-Force", f"{total:,} candidates (len={length})",
@@ -237,7 +229,7 @@ def main_menu():
 			try:
 				ys = int(ask_default("Start year:", "2000"))
 				ye = int(ask_default("End year:", "2026"))
-				_start_attack("Date Attack", f"{ys} → {ye}",
+				_start_attack("Date Attack", f"{ys} -> {ye}",
 							  lambda eng: date_attack(eng, ys, ye))
 			except ValueError:
 				error("Invalid year")
@@ -246,8 +238,8 @@ def main_menu():
 			if not result:
 				ask_default("Press Enter", "")
 				continue
-			print(f"  {Colors.C}?d{Colors.RST}=digit  {Colors.C}?l{Colors.RST}=lower  {Colors.C}?u{Colors.RST}=upper  {Colors.C}?a{Colors.RST}=letter  {Colors.C}?s{Colors.RST}=symbol")
-			print(f"  Example: {Colors.Y}?l?l?l?d?d?d{Colors.RST}  or  {Colors.Y}pass?d?d{Colors.RST}")
+			print(f"  {Colors.C}?d=digit  ?l=lower  ?u=upper  ?a=letter  ?s=symbol{Colors.RST}")
+			print(f"  {Colors.Y}Example: ?l?l?l?d?d?d  or  pass?d?d{Colors.RST}")
 			pat = ask_default("Pattern:", "?l?l?l?d?d?d")
 			if pat:
 				_start_attack("Pattern Attack", pat,
@@ -274,7 +266,7 @@ def main_menu():
 			try:
 				ys = int(ask_default("Start year:", "2000"))
 				ye = int(ask_default("End year:", "2026"))
-				_start_attack("Name + Year", f"{name} · {ys}–{ye}",
+				_start_attack("Name + Year", f"{name} · {ys}-{ye}",
 							  lambda eng: name_year_combo(eng, name, ys, ye))
 			except ValueError:
 				error("Invalid year")
