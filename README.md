@@ -9,9 +9,27 @@
   ╚══════╝╚═╝╚═╝     ╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝
 ```
 
-**Forgot it? ZipRex gets it back.**
+<p align="center">
+  <b>Forgot it? ZipRex gets it back.</b>
+</p>
 
-ZipRex is a modern terminal-based ZIP password recovery tool created by **MRX605**.  
+<p align="center">
+  <img src="https://img.shields.io/badge/Version-1.0.0-blue?style=for-the-badge&logo=github" alt="Version">
+  <img src="https://img.shields.io/badge/Python-3.7%2B-yellow?style=for-the-badge&logo=python&logoColor=white" alt="Python">
+  <img src="https://img.shields.io/badge/Platform-Linux%20%7C%20Termux%20%7C%20macOS%20%7C%20Windows-brightgreen?style=for-the-badge" alt="Platform">
+  <img src="https://img.shields.io/badge/License-MIT-red?style=for-the-badge" alt="License">
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/ZIP-ZipCrypto%20%7C%20AES-orange?style=flat-square&logo=7zip&logoColor=white" alt="ZIP Support">
+  <img src="https://img.shields.io/badge/Attack-Wordlist%20%7C%20Brute%20%7C%20Pattern%20%7C%20Hybrid-purple?style=flat-square" alt="Attacks">
+  <img src="https://img.shields.io/badge/Resume-Supported-success?style=flat-square" alt="Resume">
+  <img src="https://img.shields.io/badge/Auto--Update-Yes-informational?style=flat-square" alt="Auto Update">
+  <a href="https://github.com/MRX605-dev/ZipRex"><img src="https://img.shields.io/github/stars/MRX605-dev/ZipRex?style=flat-square&logo=github" alt="Stars"></a>
+  <a href="https://github.com/MRX605-dev/ZipRex/fork"><img src="https://img.shields.io/github/forks/MRX605-dev/ZipRex?style=flat-square&logo=github" alt="Forks"></a>
+</p>
+
+ZipRex is a modern terminal-based ZIP password recovery tool created by **[MRX605](https://github.com/MRX605-dev)**.  
 It is designed for people who have forgotten the password of their **own** ZIP archives and need a practical way to recover it.
 
 Works on **Linux**, **Termux (Android)**, macOS and Windows.
@@ -70,7 +88,7 @@ The developer accepts no responsibility for misuse.
 ### Linux / macOS
 
 ```bash
-git clone https://github.com/MRX605/ZipRex.git
+git clone https://github.com/MRX605-dev/ZipRex.git
 cd ZipRex
 pip3 install -r requirements.txt
 python3 ziprex.py
@@ -80,7 +98,7 @@ python3 ziprex.py
 
 ```bash
 pkg update -y && pkg install python git -y
-git clone https://github.com/MRX605/ZipRex.git
+git clone https://github.com/MRX605-dev/ZipRex.git
 cd ZipRex
 pip install -r requirements.txt
 python ziprex.py
@@ -225,9 +243,47 @@ If a newer version is found you can let the tool replace `ziprex.py` automatical
 
 ## Credits
 
-**Developer:** MRX605  
+<p align="center">
+  <a href="https://github.com/MRX605-dev">
+    <img src="https://img.shields.io/badge/Developer-MRX605-black?style=for-the-badge&logo=github&logoColor=white" alt="Developer">
+  </a>
+  <a href="https://github.com/MRX605-dev/ZipRex">
+    <img src="https://img.shields.io/badge/Repo-ZipRex-blue?style=for-the-badge&logo=github" alt="Repo">
+  </a>
+  <img src="https://img.shields.io/badge/Tagline-Forgot%20it%3F%20ZipRex%20gets%20it%20back.-magenta?style=for-the-badge" alt="Tagline">
+</p>
 
-Tagline: *Forgot it? ZipRex gets it back.*
+| | |
+|:--|:--|
+| **Developer** | [MRX605](https://github.com/MRX605-dev) |
+| **Repository** | [github.com/MRX605-dev/ZipRex](https://github.com/MRX605-dev/ZipRex) |
+| **Tagline** | *Forgot it? ZipRex gets it back.* |
+
+---
+
+## Support the Project
+
+If ZipRex helped you recover your own ZIP password, you can support the developer.
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-USDT%20(TRC20)-yellow?style=for-the-badge&logo=tether&logoColor=white" alt="Buy Me a Coffee">
+</p>
+
+**USDT (TRC20) — Tron Network**
+
+```
+TC94mEK4D9i8yeciMCGzYrTycAC5rdqSpL
+```
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Network-TRON%20(TRC20)-red?style=flat-square&logo=tron&logoColor=white" alt="Network">
+  <img src="https://img.shields.io/badge/Token-USDT-26A17B?style=flat-square&logo=tether&logoColor=white" alt="Token">
+</p>
+
+> Only send **USDT on the Tron (TRC20)** network to this address.  
+> Sending other tokens or using a different network may result in permanent loss of funds.
+
+Thank you for your support.
 
 ---
 
@@ -235,4 +291,3 @@ Tagline: *Forgot it? ZipRex gets it back.*
 
 This software is provided for legitimate password recovery of files you own.  
 The author is not responsible for any illegal or unauthorized use.
-```

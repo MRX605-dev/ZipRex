@@ -41,7 +41,7 @@ except ImportError:
 VERSION = "1.0.0"
 AUTHOR = "MRX605"
 TOOL_NAME = "ZipRex"
-GITHUB_REPO = "MRX605/ZipRex"
+GITHUB_REPO = "MRX605-dev/ZipRex"
 GITHUB_RAW = f"https://raw.githubusercontent.com/{GITHUB_REPO}/main"
 STATE_FILE = ".ziprex_state.json"
 FOUND_FILE = "found_password.txt"
@@ -170,9 +170,7 @@ def check_for_updates(silent=False):
 			remote = r.text.strip()
 			if remote != VERSION:
 				if not silent:
-					warning(
-						f"New version available: {remote} (you have {VERSION})"
-					)
+					warning(f"New version available: {remote} (you have {VERSION})")
 					ans = ask("Update now? (y/n): ").lower()
 					if ans == "y":
 						update_self()
@@ -292,9 +290,9 @@ class AttackEngine:
 		elapsed, rate, eta = self._update_stats()
 		eta_str = str(timedelta(seconds=int(eta))) if eta > 0 else "--:--:--"
 		print(f"\r{Colors.C}[*]{Colors.RST} Tried: {Colors.Y}{self.tried:,}{Colors.RST} | "
-			f"Speed: {Colors.G}{rate:.1f}/s{Colors.RST} | "
-			f"ETA: {Colors.M}{eta_str}{Colors.RST} | "
-			f"Last: {Colors.W}{current_pwd[:30]}{Colors.RST}   ", end="", flush=True)
+			  f"Speed: {Colors.G}{rate:.1f}/s{Colors.RST} | "
+			  f"ETA: {Colors.M}{eta_str}{Colors.RST} | "
+			  f"Last: {Colors.W}{current_pwd[:30]}{Colors.RST}   ", end="", flush=True)
 
 	def _on_found(self, password):
 		self.found = password
@@ -365,7 +363,7 @@ def wordlist_attack(engine, wordlist_path, resume_from=None):
 		total = sum(1 for _ in f)
 	info(f"Loaded wordlist: {total:,} passwords")
 	return engine.run_generator(gen(), total=total, resume_from=resume_from,
-		state_extra={"mode": "wordlist", "path": wordlist_path})
+								state_extra={"mode": "wordlist", "path": wordlist_path})
 
 def common_then_deeper(engine, wordlist_path=None):
 	info("Trying most common passwords first...")
@@ -373,7 +371,7 @@ def common_then_deeper(engine, wordlist_path=None):
 		for p in COMMON_PASSWORDS:
 			yield p
 	found = engine.run_generator(gen_common(), total=len(COMMON_PASSWORDS),
-		state_extra={"mode": "common"})
+								 state_extra={"mode": "common"})
 	if found:
 		return found
 	if wordlist_path and os.path.isfile(wordlist_path):
@@ -388,7 +386,7 @@ def digit_bruteforce(engine, length, resume_from=None):
 		for i in range(total):
 			yield str(i).zfill(length)
 	return engine.run_generator(gen(), total=total, resume_from=resume_from,
-		state_extra={"mode": "digits", "length": length})
+								state_extra={"mode": "digits", "length": length})
 
 def letter_bruteforce(engine, length, case="both", resume_from=None):
 	if case == "lower":
@@ -403,7 +401,7 @@ def letter_bruteforce(engine, length, case="both", resume_from=None):
 		for combo in itertools.product(charset, repeat=length):
 			yield "".join(combo)
 	return engine.run_generator(gen(), total=total, resume_from=resume_from,
-		state_extra={"mode": "letters", "length": length, "case": case})
+								state_extra={"mode": "letters", "length": length, "case": case})
 
 def date_attack(engine, year_start, year_end, resume_from=None):
 	formats = []
@@ -433,7 +431,7 @@ def date_attack(engine, year_start, year_end, resume_from=None):
 		for f in formats:
 			yield f
 	return engine.run_generator(gen(), total=total, resume_from=resume_from,
-		state_extra={"mode": "dates", "ys": year_start, "ye": year_end})
+								state_extra={"mode": "dates", "ys": year_start, "ye": year_end})
 
 def pattern_attack(engine, pattern, resume_from=None):
 	info(f"Pattern attack: {pattern}")
@@ -443,7 +441,7 @@ def pattern_attack(engine, pattern, resume_from=None):
 		c = pattern[i]
 		if c == "?":
 			if i + 1 < len(pattern):
-				t = pattern[i + 1]
+				t = pattern[i+1]
 				if t == "d":
 					parts.append(string.digits)
 					i += 2
@@ -477,7 +475,7 @@ def pattern_attack(engine, pattern, resume_from=None):
 		for combo in itertools.product(*parts):
 			yield "".join(combo)
 	return engine.run_generator(gen(), total=total, resume_from=resume_from,
-		state_extra={"mode": "pattern", "pattern": pattern})
+								state_extra={"mode": "pattern", "pattern": pattern})
 
 def letter_digit_combo(engine, style, length_letters, length_digits, resume_from=None):
 	letters = string.ascii_lowercase
@@ -499,9 +497,9 @@ def letter_digit_combo(engine, style, length_letters, length_digits, resume_from
 					yield "".join(lc) + "".join(dc)
 					yield "".join(dc) + "".join(lc)
 	return engine.run_generator(gen(), total=total if style != "mixed" else total * 2,
-		resume_from=resume_from,
-		state_extra={"mode": "let_dig", "style": style,
-			"ll": length_letters, "ld": length_digits})
+								resume_from=resume_from,
+								state_extra={"mode": "let_dig", "style": style,
+											 "ll": length_letters, "ld": length_digits})
 
 def name_year_combo(engine, name, year_start, year_end, resume_from=None):
 	candidates = []
@@ -528,8 +526,8 @@ def name_year_combo(engine, name, year_start, year_end, resume_from=None):
 		for c in candidates:
 			yield c
 	return engine.run_generator(gen(), total=total, resume_from=resume_from,
-		state_extra={"mode": "name_year", "name": name,
-			"ys": year_start, "ye": year_end})
+								state_extra={"mode": "name_year", "name": name,
+											 "ys": year_start, "ye": year_end})
 
 def hybrid_wordlist(engine, wordlist_path, append_digits=2, symbols=False, resume_from=None):
 	if not os.path.isfile(wordlist_path):
@@ -555,8 +553,8 @@ def hybrid_wordlist(engine, wordlist_path, append_digits=2, symbols=False, resum
 			for s in suffixes:
 				yield w + s
 	return engine.run_generator(gen(), total=total, resume_from=resume_from,
-		state_extra={"mode": "hybrid", "path": wordlist_path,
-			"digits": append_digits, "symbols": symbols})
+								state_extra={"mode": "hybrid", "path": wordlist_path,
+											 "digits": append_digits, "symbols": symbols})
 
 def generate_wordlist_from_hints(hints, output_path="generated_wordlist.txt"):
 	words = set()
@@ -598,35 +596,18 @@ def resume_attack(engine):
 	elif mode == "digits":
 		return digit_bruteforce(engine, extra.get("length"), resume_from=last)
 	elif mode == "letters":
-		return letter_bruteforce(
-			engine,
-			extra.get("length"),
-			extra.get("case", "both"),
-			resume_from=last
-		)
+		return letter_bruteforce(engine, extra.get("length"), extra.get("case", "both"), resume_from=last)
 	elif mode == "dates":
 		return date_attack(engine, extra.get("ys"), extra.get("ye"), resume_from=last)
 	elif mode == "pattern":
 		return pattern_attack(engine, extra.get("pattern"), resume_from=last)
 	elif mode == "let_dig":
-		return letter_digit_combo(
-			engine,
-			extra.get("style"),
-			extra.get("ll"),
-			extra.get("ld"),
-			resume_from=last
-		)
+		return letter_digit_combo(engine, extra.get("style"), extra.get("ll"), extra.get("ld"), resume_from=last)
 	elif mode == "name_year":
-		return name_year_combo(
-			engine,
-			extra.get("name"),
-			extra.get("ys"),
-			extra.get("ye"),
-			resume_from=last
-		)
+		return name_year_combo(engine, extra.get("name"), extra.get("ys"), extra.get("ye"), resume_from=last)
 	elif mode == "hybrid":
 		return hybrid_wordlist(engine, extra.get("path"), extra.get("digits", 2),
-			extra.get("symbols", False), resume_from=last)
+							   extra.get("symbols", False), resume_from=last)
 	elif mode == "common":
 		return common_then_deeper(engine)
 	else:
@@ -670,9 +651,7 @@ def main_menu():
 			hints = ask("Enter hints separated by comma (name,year,pet...): ")
 			hint_list = [h.strip() for h in hints.split(",") if h.strip()]
 			if hint_list:
-				out = ask(
-					"Output file [generated_wordlist.txt]: "
-				) or "generated_wordlist.txt"
+				out = ask("Output file [generated_wordlist.txt]: ") or "generated_wordlist.txt"
 				generate_wordlist_from_hints(hint_list, out)
 			ask("Press Enter to continue...")
 			continue
@@ -740,9 +719,7 @@ def main_menu():
 			if pat:
 				pattern_attack(engine, pat)
 		elif choice == "7":
-			style = ask(
-				"Style (letter_digit / digit_letter / mixed) [letter_digit]: "
-			) or "letter_digit"
+			style = ask("Style (letter_digit / digit_letter / mixed) [letter_digit]: ") or "letter_digit"
 			try:
 				ll = int(ask("Letter count: "))
 				ld = int(ask("Digit count: "))
