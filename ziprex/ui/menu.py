@@ -7,7 +7,8 @@ from ..attacks import (
 	digit_bruteforce, letter_bruteforce, letter_digit_combo,
 	pattern_attack, date_attack, name_year_combo, resume_attack
 )
-from ..utils import check_for_updates, generate_wordlist_from_hints
+from ..utils.update import check_for_updates
+from ..utils.wordlist_gen import generate_wordlist_from_hints
 from .banner import print_banner
 from .colors import Colors, info, success, warning, error, ask
 

@@ -1,7 +1,8 @@
 import sys
 from .constants import VERSION, TOOL_NAME, AUTHOR
-from .utils import check_disclaimer, check_for_updates
-from .ui import main_menu
+from .utils.config import check_disclaimer
+from .utils.update import check_for_updates
+from .ui.menu import main_menu
 from .ui.colors import warning
 
 def main():
