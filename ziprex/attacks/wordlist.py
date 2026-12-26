@@ -21,10 +21,16 @@ def wordlist_attack(engine, wordlist_path, resume_from=None):
 
 def common_then_deeper(engine, wordlist_path=None):
 	info("Trying most common passwords first...")
+	try:
+		from ..core.state import load_extra_commons
+		extras = load_extra_commons()
+	except Exception:
+		extras = []
+	combined = list(dict.fromkeys(list(COMMON_PASSWORDS) + extras))
 	def gen_common():
-		for p in COMMON_PASSWORDS:
+		for p in combined:
 			yield p
-	found = engine.run_generator(gen_common(), total=len(COMMON_PASSWORDS),
+	found = engine.run_generator(gen_common(), total=len(combined),
 								 state_extra={"mode": "common"})
 	if found:
 		return found

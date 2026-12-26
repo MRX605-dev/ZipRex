@@ -22,27 +22,48 @@ M = Fore.MAGENTA
 W = Fore.WHITE
 RD = Fore.RED
 
+ARROW = "›"
+
 def _get_key():
 	fd = sys.stdin.fileno()
-	old = termios.tcgetattr(fd)
 	try:
-		tty.setraw(fd)
+		old = termios.tcgetattr(fd)
+	except Exception:
+		return None
+	try:
+		tty.setcbreak(fd)
 		ch = sys.stdin.read(1)
 		if ch == "\x1b":
-			if select.select([sys.stdin], [], [], 0.08)[0]:
-				ch2 = sys.stdin.read(1)
-				if ch2 == "[" and select.select([sys.stdin], [], [], 0.08)[0]:
-					ch3 = sys.stdin.read(1)
-					return "UP" if ch3 == "A" else "DOWN" if ch3 == "B" else "RIGHT" if ch3 == "C" else "LEFT" if ch3 == "D" else ch + ch2 + ch3
-				return ch + ch2
+			rest = ""
+			for _ in range(2):
+				if select.select([sys.stdin], [], [], 0.05)[0]:
+					rest += sys.stdin.read(1)
+				else:
+					break
+			seq = ch + rest
+			if seq == "\x1b[A" or seq.endswith("A"):
+				return "UP"
+			if seq == "\x1b[B" or seq.endswith("B"):
+				return "DOWN"
+			if seq == "\x1b[C" or seq.endswith("C"):
+				return "RIGHT"
+			if seq == "\x1b[D" or seq.endswith("D"):
+				return "LEFT"
+			while select.select([sys.stdin], [], [], 0.01)[0]:
+				sys.stdin.read(1)
 			return "ESC"
 		if ch in ("\r", "\n"):
 			return "ENTER"
 		if ch == "\x03":
 			raise KeyboardInterrupt
+		if ch in ("\x7f", "\b"):
+			return "BACK"
 		return ch
 	finally:
-		termios.tcsetattr(fd, termios.TCSADRAIN, old)
+		try:
+			termios.tcsetattr(fd, termios.TCSADRAIN, old)
+		except Exception:
+			pass
 
 def _norm(s):
 	return (s or "").strip().lower()
@@ -108,38 +129,43 @@ def _render_menu(items, idx, version, author, zip_path, enc):
 		num = item.get("key", str(i + 1))
 		name = item.get("name", "")
 		if i == idx:
-			print(f"  {B}{G}> {num:>2}  {name}{R}")
+			print(f"  {B}{G}{ARROW} {num:>2}  {name}{R}")
 		else:
 			print(f"  {B}{W}  {num:>2}  {name}{R}")
 	print()
 	status_bar(version, author)
-	print(f"  {B}{Y}Up/Down or W/S  |  Enter  |  type number{R}")
+	print(f"  {B}{Y}W/S or Up/Down  |  Enter  |  type number{R}")
 
 def select_menu(items, version="1.0.0", author="MRX605", zip_path=None, enc=None):
 	idx = 0
 	total = len(items)
-	typed = ""
 
 	while True:
 		_render_menu(items, idx, version, author, zip_path, enc)
-		if typed:
-			print(f"  {B}{C}>{R} {B}{typed}{R}", flush=True)
-		else:
-			print(f"  {B}{C}>{R} ", end="", flush=True)
+		print(f"  {B}{C}{ARROW}{R} ", end="", flush=True)
 
+		key = None
 		try:
 			key = _get_key()
 		except KeyboardInterrupt:
 			return {"action": "exit"}
 		except Exception:
+			key = None
+
+		if key is None:
 			try:
 				line = input().strip()
 			except EOFError:
 				return None
-			typed = line
-			if not typed:
+			if not line:
 				return items[idx]
-			k = _norm(typed)
+			k = _norm(line)
+			if k in ("w", "up", "k"):
+				idx = (idx - 1) % total
+				continue
+			if k in ("s", "down", "j"):
+				idx = (idx + 1) % total
+				continue
 			mapped = WORD_MAP.get(k)
 			if mapped is not None:
 				if mapped == 0:
@@ -152,20 +178,35 @@ def select_menu(items, version="1.0.0", author="MRX605", zip_path=None, enc=None
 			for item in items:
 				if k == str(item.get("key", "")).lower() or k == _norm(item.get("name", "")):
 					return item
-			typed = ""
 			continue
 
 		if key == "UP" or key in ("w", "W", "k"):
 			idx = (idx - 1) % total
-			typed = ""
 			continue
 		if key == "DOWN" or key in ("s", "S", "j"):
 			idx = (idx + 1) % total
-			typed = ""
 			continue
 		if key == "ENTER":
-			if typed:
-				k = _norm(typed)
+			return items[idx]
+		if key == "ESC":
+			continue
+		if key and len(key) == 1 and key.isdigit():
+			try:
+				line = key
+				while True:
+					nkey = _get_key()
+					if nkey == "ENTER" or nkey is None:
+						break
+					if nkey == "BACK":
+						line = line[:-1] if line else line
+						continue
+					if nkey and len(nkey) == 1 and nkey.isdigit():
+						line += nkey
+						continue
+					if nkey in ("w", "W", "s", "S"):
+						break
+					break
+				k = _norm(line)
 				mapped = WORD_MAP.get(k)
 				if mapped is not None:
 					if mapped == 0:
@@ -175,35 +216,32 @@ def select_menu(items, version="1.0.0", author="MRX605", zip_path=None, enc=None
 							return item
 					if 1 <= mapped <= total:
 						return items[mapped - 1]
-				for item in items:
-					if k == str(item.get("key", "")).lower() or k == _norm(item.get("name", "")):
-						return item
-				typed = ""
-				continue
-			return items[idx]
-		if key == "ESC":
-			typed = ""
+			except Exception:
+				pass
 			continue
-		if key and len(key) == 1 and key.isprintable():
-			typed += key
-			continue
-		if key in ("\x7f", "\b") and typed:
-			typed = typed[:-1]
+		if key and len(key) == 1 and key.isalpha():
+			k = key.lower()
+			if k == "w":
+				idx = (idx - 1) % total
+			elif k == "s":
+				idx = (idx + 1) % total
 			continue
 
 def confirm_yes_no(prompt="Continue?", default=True):
 	choice = 0 if default else 1
 	while True:
-		y = f"{B}{G}> [Y] Yes{R}" if choice == 0 else f"{B}{W}  [Y] Yes{R}"
-		n = f"{B}{RD}> [N] No{R}" if choice == 1 else f"{B}{W}  [N] No{R}"
+		y = f"{B}{G}{ARROW} [Y] Yes{R}" if choice == 0 else f"{B}{W}  [Y] Yes{R}"
+		n = f"{B}{RD}{ARROW} [N] No{R}" if choice == 1 else f"{B}{W}  [N] No{R}"
 		def_hint = "Y" if default else "N"
 		print(f"\n  {B}{C}{prompt}{R}")
 		print(f"  {y}     {n}")
 		print(f"  {B}{Y}Left/Right  |  Enter  |  Y/N  |  default [{def_hint}]{R}")
-		print(f"  {B}{C}>{R} ", end="", flush=True)
+		print(f"  {B}{C}{ARROW}{R} ", end="", flush=True)
 		try:
 			key = _get_key()
 		except Exception:
+			key = None
+		if key is None:
 			try:
 				line = input().strip()
 			except EOFError:
@@ -234,7 +272,7 @@ def ask_default(prompt, default=""):
 		print(f"  {B}{C}{prompt}{R} {B}{Y}[{default}]{R}")
 	else:
 		print(f"  {B}{C}{prompt}{R}")
-	print(f"  {B}{C}>{R} ", end="", flush=True)
+	print(f"  {B}{C}{ARROW}{R} ", end="", flush=True)
 	try:
 		line = input().strip()
 	except EOFError:
@@ -252,15 +290,17 @@ def pick_from_list(title, options, allow_custom=True, custom_label="Custom path.
 		for i, opt in enumerate(items):
 			label = os.path.basename(opt) if (isinstance(opt, str) and os.path.sep in opt) else opt
 			if i == idx:
-				draw_box_row(f"{G}> {i+1}. {label}{R}")
+				draw_box_row(f"{G}{ARROW} {i+1}. {label}{R}")
 			else:
 				draw_box_row(f"  {i+1}. {label}")
 		draw_box_bottom(48)
-		print(f"  {B}{Y}Up/Down or W/S  |  Enter  |  number{R}")
-		print(f"  {B}{C}>{R} ", end="", flush=True)
+		print(f"  {B}{Y}W/S or Up/Down  |  Enter  |  number{R}")
+		print(f"  {B}{C}{ARROW}{R} ", end="", flush=True)
 		try:
 			key = _get_key()
 		except Exception:
+			key = None
+		if key is None:
 			try:
 				line = input().strip()
 			except EOFError:
@@ -271,6 +311,12 @@ def pick_from_list(title, options, allow_custom=True, custom_label="Custom path.
 					return ask_default("Enter path:", "")
 				return chosen
 			k = _norm(line)
+			if k in ("w", "up"):
+				idx = (idx - 1) % len(items)
+				continue
+			if k in ("s", "down"):
+				idx = (idx + 1) % len(items)
+				continue
 			mapped = WORD_MAP.get(k)
 			if mapped and 1 <= mapped <= len(items):
 				chosen = items[mapped - 1]

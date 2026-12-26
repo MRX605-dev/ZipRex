@@ -42,18 +42,39 @@ MENU_ITEMS = [
 ]
 
 def _find_local_wordlists():
+	allow_names = {
+		"generated_wordlist.txt", "common_extra.txt", "found_password.txt",
+		"rockyou.txt", "password.txt", "passwords.txt", "wordlist.txt",
+		"dict.txt", "dictionary.txt", "common.txt", "pass.txt",
+	}
+	allow_sub = ("wordlist", "rockyou", "password", "passlist", "dict", "hash")
+	deny = {
+		"requirements.txt", "readme.txt", "license.txt", "version",
+		"setup.py", "changelog.txt", "notice.txt",
+	}
 	found = []
-	for pattern in ["*.txt", "wordlist*.txt", "pass*.txt", "*rockyou*", "common*.txt"]:
+	for pattern in ["*.txt", "*wordlist*", "*rockyou*", "*pass*"]:
 		found.extend(glob.glob(pattern))
 	seen = set()
 	out = []
 	for f in found:
-		if f not in seen and os.path.isfile(f):
+		base = os.path.basename(f).lower()
+		if base in deny or base.startswith("requirements"):
+			continue
+		if not os.path.isfile(f):
+			continue
+		ok = base in allow_names or any(s in base for s in allow_sub)
+		if not ok:
+			continue
+		if f not in seen:
 			seen.add(f)
 			out.append(f)
 	if SESSION.get("last_wordlist") and os.path.isfile(SESSION["last_wordlist"]):
 		if SESSION["last_wordlist"] not in out:
 			out.insert(0, SESSION["last_wordlist"])
+	for name in ("generated_wordlist.txt", "common_extra.txt"):
+		if os.path.isfile(name) and name not in out:
+			out.insert(0, name)
 	return out[:12]
 
 def _pick_zip():

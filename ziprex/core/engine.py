@@ -29,33 +29,30 @@ class AttackEngine:
 		total = self.total
 		if total and total > 0:
 			p = min(100.0, (self.tried / total) * 100)
-			bar_len = 24
-			filled = int(bar_len * p / 100)
-			bar = "█" * filled + "░" * (bar_len - filled)
 			pct = f"{p:5.1f}%"
 		else:
-			bar = "> cracking..."
 			pct = "  -  "
-		pwd_show = (current_pwd[:22] + "...") if len(current_pwd) > 22 else current_pwd
+		pwd_show = (current_pwd[:18] + "...") if len(current_pwd) > 18 else current_pwd
 		print(
-			f"\r{Colors.C}│{Colors.RST} {Colors.G}{bar}{Colors.RST} {Colors.Y}{pct}{Colors.RST} "
-			f"│ {Colors.Y}{self.tried:,}{Colors.RST} │ {Colors.G}{rate:.1f}/s{Colors.RST} │ "
-			f"{Colors.M}{eta_str}{Colors.RST} │ {Colors.W}{pwd_show:<22}{Colors.RST} {Colors.C}│{Colors.RST}   ",
+			f"\r{Colors.C}{Colors.BR}[{Colors.RST}{Colors.Y}{pct}{Colors.RST}{Colors.C}]{Colors.RST} "
+			f"{Colors.Y}{self.tried:>10,}{Colors.RST}  "
+			f"{Colors.G}{rate:>7.1f}/s{Colors.RST}  "
+			f"{Colors.M}{eta_str:<12}{Colors.RST}  "
+			f"{Colors.W}{pwd_show:<18}{Colors.RST}   ",
 			end="", flush=True
 		)
 
 	def _on_found(self, password):
 		self.found = password
 		print()
-		print(f"\n  {Colors.G}{'═' * 50}{Colors.RST}")
+		print(f"\n  {Colors.G}{Colors.BR}{'=' * 48}{Colors.RST}")
 		print(f"  {Colors.G}{Colors.BR}  PASSWORD FOUND{Colors.RST}")
-		print(f"  {Colors.G}{'═' * 50}{Colors.RST}")
+		print(f"  {Colors.G}{Colors.BR}{'=' * 48}{Colors.RST}")
 		print(f"  {Colors.BR}{Colors.G}  {password}{Colors.RST}")
-		print(f"  {Colors.G}{'═' * 50}{Colors.RST}\n")
+		print(f"  {Colors.G}{Colors.BR}{'=' * 48}{Colors.RST}\n")
 		save_found(password, self.zip_path)
 		clear_state()
 		return True
-
 
 	def run_generator(self, generator, total=0, resume_from=None, state_extra=None):
 		self.total = total
@@ -72,9 +69,8 @@ class AttackEngine:
 		old_handler = signal.signal(signal.SIGINT, handle_sig)
 
 		try:
-			print(f"\n  {Colors.C}┌{'─' * 62}┐{Colors.RST}")
-			print(f"  {Colors.C}│{Colors.RST} {'BAR':^24}  {'%':>6} │ {'TRIED':>8} │ {'SPEED':>8} │ {'ETA':^10} │ {'LAST':^22} {Colors.C}│{Colors.RST}")
-			print(f"  {Colors.C}├{'─' * 62}┤{Colors.RST}")
+			print(f"\n  {Colors.C}{Colors.BR}  %       TRIED      SPEED       ETA          LAST{Colors.RST}")
+			print(f"  {Colors.C}{'-' * 56}{Colors.RST}")
 			for pwd in generator:
 				if self.stop_requested:
 					state = {
@@ -86,7 +82,7 @@ class AttackEngine:
 						"extra": state_extra
 					}
 					save_state(state)
-					info(f"State saved. Resume later with option 11.")
+					info("State saved. Resume later with option 11.")
 					return None
 				if skipping:
 					if pwd == resume_from:
@@ -101,9 +97,8 @@ class AttackEngine:
 					self._on_found(pwd)
 					return pwd
 			print()
-			print(f"  {Colors.C}└{'─' * 62}┘{Colors.RST}")
+			print(f"  {Colors.C}{'-' * 56}{Colors.RST}")
 			warning("Password not found in this attack.")
 			return None
 		finally:
 			signal.signal(signal.SIGINT, old_handler)
-
