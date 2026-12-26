@@ -73,6 +73,46 @@ The developer accepts no responsibility for misuse.
 
 ---
 
+## Project Structure
+
+```
+ZipRex/
+├── ziprex.py                 # Entry point launcher
+├── requirements.txt
+├── VERSION
+├── install.sh
+├── README.md
+└── ziprex/                   # Main package
+    ├── __init__.py
+    ├── __main__.py           # python -m ziprex
+    ├── constants.py          # Version, author, paths, common passwords
+    ├── core/
+    │   ├── __init__.py
+    │   ├── detector.py       # Encryption detection & password testing
+    │   ├── engine.py         # Attack engine (progress, ETA, pause)
+    │   └── state.py          # Save / load / clear resume state
+    ├── attacks/
+    │   ├── __init__.py
+    │   ├── wordlist.py       # Dictionary, common, hybrid attacks
+    │   ├── brute.py          # Digit, letter, letter+digit brute-force
+    │   ├── pattern.py        # Mask / pattern attack
+    │   ├── dates.py          # Date range attack
+    │   ├── name_year.py      # Name + year combinations
+    │   └── resume.py         # Resume previous attack
+    ├── ui/
+    │   ├── __init__.py
+    │   ├── colors.py         # Colored terminal helpers
+    │   ├── banner.py         # ASCII banner & clear
+    │   └── menu.py           # Interactive main menu
+    └── utils/
+        ├── __init__.py
+        ├── config.py         # Config + first-run disclaimer
+        ├── update.py         # GitHub auto-update
+        └── wordlist_gen.py   # Generate wordlist from hints
+```
+
+---
+
 ## Requirements
 
 - Python 3.7+
@@ -108,6 +148,13 @@ python ziprex.py
 
 ```bash
 pip install pyzipper colorama requests tqdm && python3 ziprex.py
+```
+
+### Alternative entry points
+
+```bash
+python3 ziprex.py          # launcher script
+python3 -m ziprex          # package mode
 ```
 
 ---
