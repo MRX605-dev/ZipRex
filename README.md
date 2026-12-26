@@ -29,10 +29,10 @@
   <a href="https://github.com/MRX605-dev/ZipRex/fork"><img src="https://img.shields.io/github/forks/MRX605-dev/ZipRex?style=flat-square&logo=github" alt="Forks"></a>
 </p>
 
-ZipRex is a modern terminal-based ZIP password recovery tool created by **[MRX605](https://github.com/MRX605-dev)**.  
+**ZipRex** is a modern terminal-based **ZIP password recovery** tool created by **[MRX605](https://github.com/MRX605-dev)**.  
 It is designed for people who have forgotten the password of their **own** ZIP archives and need a practical way to recover it.
 
-Works on **Linux**, **Termux (Android)**, macOS and Windows.
+Works on **Linux**, **Termux (Android)**, **macOS** and **Windows.**
 
 ---
 
@@ -330,11 +330,4 @@ TC94mEK4D9i8yeciMCGzYrTycAC5rdqSpL
 > Only send **USDT on the Tron (TRC20)** network to this address.  
 > Sending other tokens or using a different network may result in permanent loss of funds.
 
-Thank you for your support.
-
----
-
-## Disclaimer
-
-This software is provided for legitimate password recovery of files you own.  
-The author is not responsible for any illegal or unauthorized use.
+❤️ Thank you for your support.
