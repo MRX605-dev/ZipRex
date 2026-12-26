@@ -10,6 +10,10 @@ from ..attacks import (
 )
 from ..utils.update import check_for_updates
 from ..utils.wordlist_gen import generate_wordlist_from_hints
+from ..utils.database import (
+	get_last_zip, set_last_zip, get_last_wordlist, set_last_wordlist,
+	get_recent_wordlists, get_recent_zips
+)
 from .banner import print_banner, BANNER
 from .colors import Colors, info, success, warning, error
 from .widgets import (
@@ -23,6 +27,22 @@ SESSION = {
 	"enc": None,
 	"last_wordlist": None,
 }
+
+def _load_session():
+	lz = get_last_zip()
+	if lz and os.path.isfile(lz):
+		SESSION["zip_path"] = lz
+		try:
+			enc, _ = detect_encryption(lz)
+			if enc not in ("error", "empty", "none"):
+				SESSION["enc"] = enc
+		except Exception:
+			pass
+	lw = get_last_wordlist()
+	if lw and os.path.isfile(lw):
+		SESSION["last_wordlist"] = lw
+
+_load_session()
 
 MENU_ITEMS = [
 	{"key": "1", "name": "Wordlist Attack", "action": "wordlist"},
@@ -75,6 +95,9 @@ def _find_local_wordlists():
 	for name in ("generated_wordlist.txt", "common_extra.txt"):
 		if os.path.isfile(name) and name not in out:
 			out.insert(0, name)
+	for rw in get_recent_wordlists():
+		if os.path.isfile(rw) and rw not in out:
+			out.insert(0, rw)
 	return out[:12]
 
 def _pick_zip():
@@ -97,6 +120,7 @@ def _pick_zip():
 		return None
 	SESSION["zip_path"] = path
 	SESSION["enc"] = enc
+	set_last_zip(path)
 	info(f"Loaded · {enc} · {os.path.basename(path)}")
 	return path, enc
 
@@ -114,6 +138,7 @@ def _pick_wordlist():
 		error("Wordlist not found.")
 		return None
 	SESSION["last_wordlist"] = path
+	set_last_wordlist(path)
 	return path
 
 def _start_attack(mode_name, total_hint, run_fn, extra=None):

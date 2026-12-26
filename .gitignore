@@ -6,3 +6,5 @@ found_password.txt
 generated_wordlist.txt
 *.zip
 .DS_Store
+ziprex_data.json
+common_extra.txt

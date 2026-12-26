@@ -1,8 +1,5 @@
 import os
 import sys
-import tty
-import termios
-import select
 
 try:
 	from colorama import init, Fore, Style
@@ -23,47 +20,6 @@ W = Fore.WHITE
 RD = Fore.RED
 
 ARROW = "›"
-
-def _get_key():
-	fd = sys.stdin.fileno()
-	try:
-		old = termios.tcgetattr(fd)
-	except Exception:
-		return None
-	try:
-		tty.setcbreak(fd)
-		ch = sys.stdin.read(1)
-		if ch == "\x1b":
-			rest = ""
-			for _ in range(2):
-				if select.select([sys.stdin], [], [], 0.05)[0]:
-					rest += sys.stdin.read(1)
-				else:
-					break
-			seq = ch + rest
-			if seq == "\x1b[A" or seq.endswith("A"):
-				return "UP"
-			if seq == "\x1b[B" or seq.endswith("B"):
-				return "DOWN"
-			if seq == "\x1b[C" or seq.endswith("C"):
-				return "RIGHT"
-			if seq == "\x1b[D" or seq.endswith("D"):
-				return "LEFT"
-			while select.select([sys.stdin], [], [], 0.01)[0]:
-				sys.stdin.read(1)
-			return "ESC"
-		if ch in ("\r", "\n"):
-			return "ENTER"
-		if ch == "\x03":
-			raise KeyboardInterrupt
-		if ch in ("\x7f", "\b"):
-			return "BACK"
-		return ch
-	finally:
-		try:
-			termios.tcsetattr(fd, termios.TCSADRAIN, old)
-		except Exception:
-			pass
 
 def _norm(s):
 	return (s or "").strip().lower()
@@ -119,153 +75,69 @@ def zip_status_panel(zip_path=None, enc=None, width=52):
 		draw_box_row(f"{Y}{enc or 'Unknown'}{R}  |  {RD}Locked{R}")
 	draw_box_bottom(width)
 
-def _render_menu(items, idx, version, author, zip_path, enc):
+def select_menu(items, version="1.0.0", author="MRX605", zip_path=None, enc=None):
 	os.system("cls" if os.name == "nt" else "clear")
 	from .banner import BANNER
 	print(BANNER)
 	zip_status_panel(zip_path, enc)
 	print()
-	for i, item in enumerate(items):
-		num = item.get("key", str(i + 1))
+	for item in items:
+		num = item.get("key", "")
 		name = item.get("name", "")
-		if i == idx:
-			print(f"  {B}{G}{ARROW} {num:>2}  {name}{R}")
-		else:
-			print(f"  {B}{W}  {num:>2}  {name}{R}")
+		print(f"  {B}{W}{num:>2}  {name}{R}")
 	print()
 	status_bar(version, author)
-	print(f"  {B}{Y}W/S or Up/Down  |  Enter  |  type number{R}")
+	print(f"  {B}{Y}Type number then Enter{R}")
+	print(f"  {B}{C}{ARROW}{R} ", end="", flush=True)
 
-def select_menu(items, version="1.0.0", author="MRX605", zip_path=None, enc=None):
-	idx = 0
-	total = len(items)
+	try:
+		line = input().strip()
+	except EOFError:
+		return {"action": "exit"}
+	except KeyboardInterrupt:
+		return {"action": "exit"}
 
-	while True:
-		_render_menu(items, idx, version, author, zip_path, enc)
-		print(f"  {B}{C}{ARROW}{R} ", end="", flush=True)
+	if not line:
+		return items[0] if items else {"action": "exit"}
 
-		key = None
-		try:
-			key = _get_key()
-		except KeyboardInterrupt:
+	k = _norm(line)
+	mapped = WORD_MAP.get(k)
+	if mapped is not None:
+		if mapped == 0:
 			return {"action": "exit"}
-		except Exception:
-			key = None
-
-		if key is None:
-			try:
-				line = input().strip()
-			except EOFError:
-				return None
-			if not line:
-				return items[idx]
-			k = _norm(line)
-			if k in ("w", "up", "k"):
-				idx = (idx - 1) % total
-				continue
-			if k in ("s", "down", "j"):
-				idx = (idx + 1) % total
-				continue
-			mapped = WORD_MAP.get(k)
-			if mapped is not None:
-				if mapped == 0:
-					return {"action": "exit"}
-				for item in items:
-					if str(item.get("key", "")) == str(mapped):
-						return item
-				if 1 <= mapped <= total:
-					return items[mapped - 1]
-			for item in items:
-				if k == str(item.get("key", "")).lower() or k == _norm(item.get("name", "")):
-					return item
-			continue
-
-		if key == "UP" or key in ("w", "W", "k"):
-			idx = (idx - 1) % total
-			continue
-		if key == "DOWN" or key in ("s", "S", "j"):
-			idx = (idx + 1) % total
-			continue
-		if key == "ENTER":
-			return items[idx]
-		if key == "ESC":
-			continue
-		if key and len(key) == 1 and key.isdigit():
-			try:
-				line = key
-				while True:
-					nkey = _get_key()
-					if nkey == "ENTER" or nkey is None:
-						break
-					if nkey == "BACK":
-						line = line[:-1] if line else line
-						continue
-					if nkey and len(nkey) == 1 and nkey.isdigit():
-						line += nkey
-						continue
-					if nkey in ("w", "W", "s", "S"):
-						break
-					break
-				k = _norm(line)
-				mapped = WORD_MAP.get(k)
-				if mapped is not None:
-					if mapped == 0:
-						return {"action": "exit"}
-					for item in items:
-						if str(item.get("key", "")) == str(mapped):
-							return item
-					if 1 <= mapped <= total:
-						return items[mapped - 1]
-			except Exception:
-				pass
-			continue
-		if key and len(key) == 1 and key.isalpha():
-			k = key.lower()
-			if k == "w":
-				idx = (idx - 1) % total
-			elif k == "s":
-				idx = (idx + 1) % total
-			continue
+		for item in items:
+			if str(item.get("key", "")) == str(mapped):
+				return item
+	for item in items:
+		if k == str(item.get("key", "")).lower() or k == _norm(item.get("name", "")):
+			return item
+	try:
+		n = int(k)
+		if n == 0:
+			return {"action": "exit"}
+		for item in items:
+			if str(item.get("key", "")) == str(n):
+				return item
+	except ValueError:
+		pass
+	return None
 
 def confirm_yes_no(prompt="Continue?", default=True):
-	choice = 0 if default else 1
-	while True:
-		y = f"{B}{G}{ARROW} [Y] Yes{R}" if choice == 0 else f"{B}{W}  [Y] Yes{R}"
-		n = f"{B}{RD}{ARROW} [N] No{R}" if choice == 1 else f"{B}{W}  [N] No{R}"
-		def_hint = "Y" if default else "N"
-		print(f"\n  {B}{C}{prompt}{R}")
-		print(f"  {y}     {n}")
-		print(f"  {B}{Y}Left/Right  |  Enter  |  Y/N  |  default [{def_hint}]{R}")
-		print(f"  {B}{C}{ARROW}{R} ", end="", flush=True)
-		try:
-			key = _get_key()
-		except Exception:
-			key = None
-		if key is None:
-			try:
-				line = input().strip()
-			except EOFError:
-				return default
-			k = _norm(line)
-			if not k:
-				return default
-			if k in ("y", "yes", "1"):
-				return True
-			if k in ("n", "no", "0"):
-				return False
-			continue
-		if key == "ENTER":
-			return choice == 0
-		if key == "LEFT" or key in ("h", "a"):
-			choice = 0
-			continue
-		if key == "RIGHT" or key in ("l", "d"):
-			choice = 1
-			continue
-		if key in ("y", "Y"):
-			return True
-		if key in ("n", "N"):
-			return False
+	def_hint = "Y" if default else "N"
+	print(f"\n  {B}{C}{prompt}{R} {B}{Y}[Y/N] default [{def_hint}]{R}")
+	print(f"  {B}{C}{ARROW}{R} ", end="", flush=True)
+	try:
+		line = input().strip()
+	except (EOFError, KeyboardInterrupt):
+		return default
+	if not line:
+		return default
+	k = _norm(line)
+	if k in ("y", "yes", "1"):
+		return True
+	if k in ("n", "no", "0"):
+		return False
+	return default
 
 def ask_default(prompt, default=""):
 	if default:
@@ -275,7 +147,7 @@ def ask_default(prompt, default=""):
 	print(f"  {B}{C}{ARROW}{R} ", end="", flush=True)
 	try:
 		line = input().strip()
-	except EOFError:
+	except (EOFError, KeyboardInterrupt):
 		return default
 	return line if line else default
 
@@ -283,65 +155,39 @@ def pick_from_list(title, options, allow_custom=True, custom_label="Custom path.
 	items = list(options)
 	if allow_custom:
 		items.append(custom_label)
-	idx = 0
-	while True:
-		print()
-		draw_box_top(title, 48)
-		for i, opt in enumerate(items):
-			label = os.path.basename(opt) if (isinstance(opt, str) and os.path.sep in opt) else opt
-			if i == idx:
-				draw_box_row(f"{G}{ARROW} {i+1}. {label}{R}")
-			else:
-				draw_box_row(f"  {i+1}. {label}")
-		draw_box_bottom(48)
-		print(f"  {B}{Y}W/S or Up/Down  |  Enter  |  number{R}")
-		print(f"  {B}{C}{ARROW}{R} ", end="", flush=True)
-		try:
-			key = _get_key()
-		except Exception:
-			key = None
-		if key is None:
-			try:
-				line = input().strip()
-			except EOFError:
-				return None
-			if not line:
-				chosen = items[idx]
-				if allow_custom and chosen == custom_label:
-					return ask_default("Enter path:", "")
-				return chosen
-			k = _norm(line)
-			if k in ("w", "up"):
-				idx = (idx - 1) % len(items)
-				continue
-			if k in ("s", "down"):
-				idx = (idx + 1) % len(items)
-				continue
-			mapped = WORD_MAP.get(k)
-			if mapped and 1 <= mapped <= len(items):
-				chosen = items[mapped - 1]
-				if allow_custom and chosen == custom_label:
-					return ask_default("Enter path:", "")
-				return chosen
-			return line
-		if key == "UP" or key in ("w", "W"):
-			idx = (idx - 1) % len(items)
-			continue
-		if key == "DOWN" or key in ("s", "S"):
-			idx = (idx + 1) % len(items)
-			continue
-		if key == "ENTER":
-			chosen = items[idx]
+	print()
+	draw_box_top(title, 48)
+	for i, opt in enumerate(items):
+		label = os.path.basename(opt) if (isinstance(opt, str) and os.path.sep in opt) else opt
+		draw_box_row(f"{i+1}. {label}")
+	draw_box_bottom(48)
+	print(f"  {B}{Y}Type number then Enter{R}")
+	print(f"  {B}{C}{ARROW}{R} ", end="", flush=True)
+	try:
+		line = input().strip()
+	except (EOFError, KeyboardInterrupt):
+		return None
+	if not line:
+		return items[0] if items else None
+	k = _norm(line)
+	mapped = WORD_MAP.get(k)
+	if mapped and 1 <= mapped <= len(items):
+		chosen = items[mapped - 1]
+		if allow_custom and chosen == custom_label:
+			return ask_default("Enter path:", "")
+		return chosen
+	try:
+		n = int(k)
+		if 1 <= n <= len(items):
+			chosen = items[n - 1]
 			if allow_custom and chosen == custom_label:
 				return ask_default("Enter path:", "")
 			return chosen
-		if key and key.isdigit():
-			n = int(key)
-			if 1 <= n <= len(items):
-				chosen = items[n - 1]
-				if allow_custom and chosen == custom_label:
-					return ask_default("Enter path:", "")
-				return chosen
+	except ValueError:
+		pass
+	if line and line != custom_label:
+		return line
+	return None
 
 def attack_panel(target, mode, total_hint="-", extra=None):
 	print()
