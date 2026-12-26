@@ -18,15 +18,15 @@ def resume_attack(engine):
 	if mode == "wordlist":
 		return wordlist_attack(engine, extra.get("path"), resume_from=last)
 	elif mode == "digits":
-		return digit_bruteforce(engine, extra.get("length"), resume_from=last)
+		return digit_bruteforce(engine, extra.get("length"), extra.get("order", "random"), resume_from=last)
 	elif mode == "letters":
-		return letter_bruteforce(engine, extra.get("length"), extra.get("case", "both"), resume_from=last)
+		return letter_bruteforce(engine, extra.get("length"), extra.get("case", "both"), extra.get("order", "random"), resume_from=last)
 	elif mode == "dates":
 		return date_attack(engine, extra.get("ys"), extra.get("ye"), resume_from=last)
 	elif mode == "pattern":
 		return pattern_attack(engine, extra.get("pattern"), resume_from=last)
 	elif mode == "let_dig":
-		return letter_digit_combo(engine, extra.get("style"), extra.get("ll"), extra.get("ld"), resume_from=last)
+		return letter_digit_combo(engine, extra.get("style"), extra.get("ll"), extra.get("ld"), extra.get("order", "random"), resume_from=last)
 	elif mode == "name_year":
 		return name_year_combo(engine, extra.get("name"), extra.get("ys"), extra.get("ye"), resume_from=last)
 	elif mode == "hybrid":

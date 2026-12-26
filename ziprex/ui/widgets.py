@@ -20,6 +20,7 @@ W = Fore.WHITE
 RD = Fore.RED
 
 ARROW = "›"
+STRIP_CODES = [str(C), str(G), str(Y), str(RD), str(M), str(W), str(B), str(R), "\033[0m", "\033[1m"]
 
 def _norm(s):
 	return (s or "").strip().lower()
@@ -39,7 +40,14 @@ WORD_MAP = {
 	"11": 11, "eleven": 11, "k": 11, "xi": 11,
 	"12": 12, "twelve": 12, "l": 12, "xii": 12,
 	"13": 13, "thirteen": 13, "m": 13, "xiii": 13,
+	"14": 14, "fourteen": 14, "n": 14, "xiv": 14,
 }
+
+def _visible_len(text):
+	v = text
+	for code in STRIP_CODES:
+		v = v.replace(code, "")
+	return len(v)
 
 def draw_box_top(title="", width=52):
 	if title:
@@ -54,14 +62,16 @@ def draw_box_bottom(width=52):
 	print(f"{B}{C}└{'─' * width}┘{R}")
 
 def draw_box_row(text, width=52):
-	visible = text
-	for code in [str(C), str(G), str(Y), str(RD), str(M), str(W), str(B), str(R), "\033[0m", "\033[1m"]:
-		visible = visible.replace(code, "")
-	pad = max(0, width - len(visible) - 2)
+	visible = _visible_len(text)
+	pad = max(0, width - visible - 2)
 	print(f"{B}{C}│{R} {B}{text}{R}{' ' * pad} {B}{C}│{R}")
 
-def status_bar(version="1.0.0", author="MRX605"):
-	print(f"{B}{M} ZipRex v{version} {C}{'─' * 22}{M} by {author} {R}")
+def draw_divider(width=52):
+	print(f"{B}{C}{'─' * width}{R}")
+
+def status_bar(version="1.0.0", author="MRX605", workers=None):
+	w = f"  {C}·{R} {B}{G}{workers} workers{R}" if workers else ""
+	print(f"{B}{M} ZipRex v{version} {C}{'─' * 18}{M} by {author}{w} {R}")
 
 def zip_status_panel(zip_path=None, enc=None, width=52):
 	draw_box_top("TARGET", width)
@@ -72,22 +82,35 @@ def zip_status_panel(zip_path=None, enc=None, width=52):
 		if len(name) > 36:
 			name = name[:33] + "..."
 		draw_box_row(f"{G}{name}{R}")
-		draw_box_row(f"{Y}{enc or 'Unknown'}{R}  |  {RD}Locked{R}")
+		draw_box_row(f"{Y}{enc or 'Unknown'}{R}  {C}·{R}  {RD}Locked{R}")
 	draw_box_bottom(width)
 
-def select_menu(items, version="1.0.0", author="MRX605", zip_path=None, enc=None):
+MENU_GROUPS = [
+	("DICTIONARY ATTACKS", ("1", "2", "9", "10")),
+	("BRUTE-FORCE ATTACKS", ("3", "4", "5", "6", "7", "8")),
+	("SESSION & UTILITIES", ("11", "12", "13")),
+]
+
+def select_menu(items, version="1.0.0", author="MRX605", zip_path=None, enc=None, workers=None):
 	os.system("cls" if os.name == "nt" else "clear")
-	from .banner import BANNER
-	print(BANNER)
+	from .banner import build_banner
+	print(build_banner())
 	zip_status_panel(zip_path, enc)
+	by_key = {str(i.get("key")): i for i in items}
 	print()
-	for item in items:
-		num = item.get("key", "")
-		name = item.get("name", "")
-		print(f"  {B}{W}{num:>2}  {name}{R}")
-	print()
-	status_bar(version, author)
-	print(f"  {B}{Y}Type number then Enter{R}")
+	for title, keys in MENU_GROUPS:
+		print(f"  {B}{M}{title}{R}")
+		for k in keys:
+			item = by_key.get(k)
+			if not item:
+				continue
+			print(f"  {B}{C}{k:>2}{R}  {B}{W}{item.get('name', '')}{R}")
+		print()
+	exit_item = by_key.get("0")
+	if exit_item:
+		print(f"  {B}{RD}{'0':>2}{R}  {B}{W}{exit_item.get('name', '')}{R}\n")
+	status_bar(version, author, workers)
+	print(f"  {B}{Y}Type a number then Enter{R}")
 	print(f"  {B}{C}{ARROW}{R} ", end="", flush=True)
 
 	try:
@@ -151,6 +174,20 @@ def ask_default(prompt, default=""):
 		return default
 	return line if line else default
 
+def ask_choice(prompt, choices, default=None):
+	default = default or choices[0]
+	print(f"  {B}{C}{prompt}{R} {B}{Y}[{' / '.join(choices)}] default [{default}]{R}")
+	print(f"  {B}{C}{ARROW}{R} ", end="", flush=True)
+	try:
+		line = input().strip()
+	except (EOFError, KeyboardInterrupt):
+		return default
+	k = _norm(line)
+	for c in choices:
+		if k == c.lower():
+			return c
+	return default
+
 def pick_from_list(title, options, allow_custom=True, custom_label="Custom path..."):
 	items = list(options)
 	if allow_custom:
@@ -189,13 +226,15 @@ def pick_from_list(title, options, allow_custom=True, custom_label="Custom path.
 		return line
 	return None
 
-def attack_panel(target, mode, total_hint="-", extra=None):
+def attack_panel(target, mode, total_hint="-", extra=None, workers=None):
 	print()
 	draw_box_top("ATTACK READY", 52)
-	draw_box_row(f"Target  : {os.path.basename(target)}")
-	draw_box_row(f"Mode    : {mode}")
-	draw_box_row(f"Scope   : {total_hint}")
+	draw_box_row(f"Target   : {os.path.basename(target)}")
+	draw_box_row(f"Mode     : {mode}")
+	draw_box_row(f"Scope    : {total_hint}")
+	if workers:
+		draw_box_row(f"Workers  : {workers} parallel processes")
 	if extra:
 		for k, v in extra.items():
-			draw_box_row(f"{k:<8}: {v}")
+			draw_box_row(f"{k:<9}: {v}")
 	draw_box_bottom(52)

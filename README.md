@@ -70,6 +70,8 @@ The developer accepts no responsibility for misuse.
 | **Encryption Detection** | Detects whether the ZIP is unprotected, ZipCrypto or AES |
 | **Auto-Update** | Checks GitHub for a newer version and can update itself |
 | **Password Saving** | When a password is found it is written to `found_password.txt` |
+| **Multi-Core Engine** | Brute-force and dictionary attacks are split across all CPU cores in parallel |
+| **Search Order** | Digit/letter/combo attacks can run ascending, descending, middle-out, or shuffled |
 
 ---
 

@@ -8,19 +8,22 @@ from ..attacks import (
 	digit_bruteforce, letter_bruteforce, letter_digit_combo,
 	pattern_attack, date_attack, name_year_combo, resume_attack
 )
+from ..attacks.brute import ORDER_CHOICES
 from ..utils.update import check_for_updates
 from ..utils.wordlist_gen import generate_wordlist_from_hints
 from ..utils.database import (
 	get_last_zip, set_last_zip, get_last_wordlist, set_last_wordlist,
 	get_recent_wordlists, get_recent_zips
 )
-from .banner import print_banner, BANNER
+from .banner import print_banner, build_banner
 from .colors import Colors, info, success, warning, error
 from .widgets import (
-	select_menu, confirm_yes_no, ask_default, pick_from_list,
+	select_menu, confirm_yes_no, ask_default, ask_choice, pick_from_list,
 	attack_panel, zip_status_panel, status_bar, draw_box_top,
 	draw_box_bottom, draw_box_row
 )
+
+WORKERS = max(1, (os.cpu_count() or 2))
 
 SESSION = {
 	"zip_path": None,
@@ -149,30 +152,32 @@ def _start_attack(mode_name, total_hint, run_fn, extra=None):
 		if not result:
 			return
 		path, enc = result
-	attack_panel(path, mode_name, total_hint, extra)
+	attack_panel(path, mode_name, total_hint, extra, workers=WORKERS)
 	if not confirm_yes_no("Start attack?", default=True):
 		info("Cancelled.")
 		return
-	engine = AttackEngine(path, enc)
+	engine = AttackEngine(path, enc, workers=WORKERS)
 	print(f"\n  {Colors.Y}Ctrl+C to pause and save{Colors.RST}\n")
 	run_fn(engine)
 
 def show_about():
 	os.system("cls" if os.name == "nt" else "clear")
-	print(BANNER)
+	print(build_banner())
 	draw_box_top("ABOUT", 52)
 	draw_box_row(f"Tool     : {TOOL_NAME}")
 	draw_box_row(f"Version  : {VERSION}")
 	draw_box_row(f"Author   : {AUTHOR}")
+	draw_box_row(f"Workers  : {WORKERS} parallel processes")
 	draw_box_row("Tagline  : Forgot it? ZipRex gets it back.")
 	draw_box_row("")
 	draw_box_row("Wordlist · Common · Digit · Letter · Date")
 	draw_box_row("Pattern · Name+Year · Hybrid · Resume")
 	draw_box_row("AES + ZipCrypto · Auto-Update · Pause")
+	draw_box_row("Order modes: random · asc · desc · middle")
 	draw_box_row("")
 	draw_box_row(f"GitHub   : github.com/{GITHUB_REPO}")
 	draw_box_bottom(52)
-	status_bar(VERSION, AUTHOR)
+	status_bar(VERSION, AUTHOR, WORKERS)
 	ask_default("Press Enter to return", "")
 
 def main_menu():
@@ -183,6 +188,7 @@ def main_menu():
 			author=AUTHOR,
 			zip_path=SESSION.get("zip_path"),
 			enc=SESSION.get("enc"),
+			workers=WORKERS,
 		)
 		if not choice or choice.get("action") == "exit":
 			info("Goodbye.")
@@ -211,7 +217,7 @@ def main_menu():
 				ask_default("Press Enter", "")
 				continue
 			path, enc = result
-			engine = AttackEngine(path, enc)
+			engine = AttackEngine(path, enc, workers=WORKERS)
 			if confirm_yes_no("Resume previous attack?", default=True):
 				resume_attack(engine)
 			ask_default("Press Enter to continue", "")
@@ -248,9 +254,11 @@ def main_menu():
 				if length < 1 or length > 10:
 					error("Length must be 1-10")
 				else:
+					order = ask_choice("Search order:", list(ORDER_CHOICES), "random")
 					total = 10 ** length
 					_start_attack("Digit Brute-Force", f"{total:,} candidates (len={length})",
-								  lambda eng: digit_bruteforce(eng, length))
+								  lambda eng: digit_bruteforce(eng, length, order),
+								  extra={"Order": order})
 			except ValueError:
 				error("Invalid number")
 		elif action == "letters":
@@ -260,11 +268,11 @@ def main_menu():
 				continue
 			try:
 				length = int(ask_default("Letter length:", "3"))
-				case = ask_default("Case (lower/upper/both):", "both").lower()
-				if case not in ("lower", "upper", "both"):
-					case = "both"
+				case = ask_choice("Case:", ["lower", "upper", "both"], "both")
+				order = ask_choice("Search order:", list(ORDER_CHOICES), "random")
 				_start_attack("Letter Brute-Force", f"len={length} case={case}",
-							  lambda eng: letter_bruteforce(eng, length, case))
+							  lambda eng: letter_bruteforce(eng, length, case, order),
+							  extra={"Order": order})
 			except ValueError:
 				error("Invalid number")
 		elif action == "dates":
@@ -295,12 +303,14 @@ def main_menu():
 			if not result:
 				ask_default("Press Enter", "")
 				continue
-			style = ask_default("Style (letter_digit/digit_letter/mixed):", "letter_digit")
+			style = ask_choice("Style:", ["letter_digit", "digit_letter", "mixed"], "letter_digit")
 			try:
 				ll = int(ask_default("Letter count:", "3"))
 				ld = int(ask_default("Digit count:", "3"))
+				order = ask_choice("Search order:", list(ORDER_CHOICES), "random")
 				_start_attack("Letter + Digit", f"{style} L={ll} D={ld}",
-							  lambda eng: letter_digit_combo(eng, style, ll, ld))
+							  lambda eng: letter_digit_combo(eng, style, ll, ld, order),
+							  extra={"Order": order})
 			except ValueError:
 				error("Invalid numbers")
 		elif action == "nameyear":
