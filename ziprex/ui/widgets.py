@@ -36,6 +36,10 @@ def _read_line(default=""):
 		return default
 	return line.strip()
 
+def _collapse(n_lines, summary):
+	sys.stdout.write(f"\x1b[{max(0, n_lines)}A\x1b[0J")
+	print(summary)
+
 WORD_MAP = {
 	"0": 0, "zero": 0, "exit": 0, "quit": 0, "q": 0,
 	"1": 1, "one": 1, "first": 1, "a": 1, "i": 1,
@@ -78,9 +82,6 @@ def draw_box_row(text, width=52):
 	visible = _visible_len(text)
 	pad = max(0, width - visible - 2)
 	print(f"{B}{C}│{R} {B}{text}{R}{' ' * pad} {B}{C}│{R}")
-
-def draw_divider(width=52):
-	print(f"{B}{C}{'─' * width}{R}")
 
 def status_bar(version="1.0.0", author="MRX605", workers=None):
 	w = f"  {C}·{R} {B}{G}{workers} workers{R}" if workers else ""
@@ -172,14 +173,34 @@ def confirm_yes_no(prompt="Continue?", default=True):
 	print(f"\n  {B}{C}{prompt}{R} {B}{Y}[Y/N] default [{def_hint}]{R}")
 	_print_prompt()
 	line = _read_line()
-	if not line:
-		return default
 	k = _norm(line)
 	if k in ("y", "yes", "1"):
-		return True
-	if k in ("n", "no", "0"):
-		return False
-	return default
+		result = True
+	elif k in ("n", "no", "0"):
+		result = False
+	else:
+		result = default
+	_collapse(3, f"  {B}{G}✔{R} {W}{prompt}{R} {B}{Y}{'Yes' if result else 'No'}{R}")
+	return result
+
+def confirm_collapse(prior_lines, prompt="Continue?", default=True, summary=None):
+	def_hint = "Y" if default else "N"
+	print(f"\n  {B}{C}{prompt}{R} {B}{Y}[Y/N] default [{def_hint}]{R}")
+	_print_prompt()
+	line = _read_line()
+	k = _norm(line)
+	if k in ("y", "yes", "1"):
+		result = True
+	elif k in ("n", "no", "0"):
+		result = False
+	else:
+		result = default
+	label = summary if summary else prompt
+	if result:
+		_collapse(prior_lines + 3, f"  {B}{G}▶{R} {W}{label}{R}")
+	else:
+		_collapse(prior_lines + 3, f"  {B}{RD}✕{R} {W}Cancelled{R}")
+	return result
 
 def ask_default(prompt, default=""):
 	if default:
@@ -188,7 +209,9 @@ def ask_default(prompt, default=""):
 		print(f"  {B}{C}{prompt}{R}")
 	_print_prompt()
 	line = _read_line(default)
-	return line if line else default
+	result = line if line else default
+	_collapse(2, f"  {B}{G}✔{R} {W}{prompt}{R} {B}{Y}{result}{R}")
+	return result
 
 def ask_choice(prompt, choices, default=None, labels=None):
 	default = default if default in choices else choices[0]
@@ -200,19 +223,24 @@ def ask_choice(prompt, choices, default=None, labels=None):
 		print(f"  {B}{C}{i + 1:>2}{R}  {B}{W}{label}{R}{tag}")
 	_print_prompt()
 	line = _read_line()
-	if not line:
-		return default
 	k = _norm(line)
-	try:
-		n = int(k)
-		if 1 <= n <= len(choices):
-			return choices[n - 1]
-	except ValueError:
-		pass
-	for c in choices:
-		if k == c.lower():
-			return c
-	return default
+	result = default
+	if not line:
+		result = default
+	else:
+		try:
+			n = int(k)
+			if 1 <= n <= len(choices):
+				result = choices[n - 1]
+		except ValueError:
+			for c in choices:
+				if k == c.lower():
+					result = c
+	chosen_index = choices.index(result) if result in choices else default_index
+	shown = labels[chosen_index] if labels and chosen_index < len(labels) else result
+	total_lines = 2 + len(choices) + 1
+	_collapse(total_lines, f"  {B}{G}✔{R} {W}{prompt}{R} {B}{Y}{shown}{R}")
+	return result
 
 def pick_from_list(title, options, allow_custom=True, custom_label="Custom path..."):
 	items = list(options)
@@ -227,37 +255,45 @@ def pick_from_list(title, options, allow_custom=True, custom_label="Custom path.
 	print(f"  {B}{Y}Type number then Enter{R}")
 	_print_prompt()
 	line = _read_line()
-	if not line:
-		return items[0] if items else None
 	k = _norm(line)
+	chosen = None
 	mapped = WORD_MAP.get(k)
-	if mapped and 1 <= mapped <= len(items):
+	if not line:
+		chosen = items[0] if items else None
+	elif mapped and 1 <= mapped <= len(items):
 		chosen = items[mapped - 1]
-		if allow_custom and chosen == custom_label:
-			return ask_default("Enter path:", "")
-		return chosen
-	try:
-		n = int(k)
-		if 1 <= n <= len(items):
-			chosen = items[n - 1]
-			if allow_custom and chosen == custom_label:
-				return ask_default("Enter path:", "")
-			return chosen
-	except ValueError:
-		pass
-	if line and line != custom_label:
-		return line
-	return None
+	else:
+		try:
+			n = int(k)
+			if 1 <= n <= len(items):
+				chosen = items[n - 1]
+		except ValueError:
+			if line and line != custom_label:
+				chosen = line
+	total_lines = 1 + 1 + len(items) + 1 + 1 + 1
+	if allow_custom and chosen == custom_label:
+		_collapse(total_lines, f"  {B}{G}✔{R} {W}{title}{R}")
+		return ask_default("Enter path:", "")
+	shown = os.path.basename(chosen) if (chosen and isinstance(chosen, str) and os.path.sep in chosen) else chosen
+	_collapse(total_lines, f"  {B}{G}✔{R} {W}{title}{R} {B}{Y}{shown}{R}")
+	return chosen
 
 def attack_panel(target, mode, total_hint="-", extra=None, workers=None):
 	print()
+	lines = 1
 	draw_box_top("ATTACK READY", 52)
+	lines += 1
 	draw_box_row(f"Target   : {os.path.basename(target)}")
 	draw_box_row(f"Mode     : {mode}")
 	draw_box_row(f"Scope    : {total_hint}")
+	lines += 3
 	if workers:
 		draw_box_row(f"Workers  : {workers} parallel processes")
+		lines += 1
 	if extra:
 		for k, v in extra.items():
 			draw_box_row(f"{k:<9}: {v}")
+			lines += 1
 	draw_box_bottom(52)
+	lines += 1
+	return lines

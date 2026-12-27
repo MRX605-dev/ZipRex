@@ -18,7 +18,7 @@ from ..utils.database import (
 from .banner import print_banner, build_banner
 from .colors import Colors, info, success, warning, error
 from .widgets import (
-	select_menu, confirm_yes_no, ask_default, ask_choice, pick_from_list,
+	select_menu, confirm_yes_no, confirm_collapse, ask_default, ask_choice, pick_from_list,
 	attack_panel, zip_status_panel, status_bar, draw_box_top,
 	draw_box_bottom, draw_box_row
 )
@@ -157,9 +157,9 @@ def _start_attack(mode_name, total_hint, run_fn, extra=None):
 		if not result:
 			return
 		path, enc = result
-	attack_panel(path, mode_name, total_hint, extra, workers=WORKERS)
-	if not confirm_yes_no("Start attack?", default=True):
-		info("Cancelled.")
+	panel_lines = attack_panel(path, mode_name, total_hint, extra, workers=WORKERS)
+	started = confirm_collapse(panel_lines, "Start attack?", default=True, summary=f"Starting {mode_name}")
+	if not started:
 		return
 	engine = AttackEngine(path, enc, workers=WORKERS)
 	print(f"\n  {Colors.Y}Ctrl+C to pause and save{Colors.RST}\n")
