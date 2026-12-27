@@ -1,5 +1,6 @@
 import os
 import sys
+import subprocess
 from ..constants import VERSION, GITHUB_RAW, GITHUB_REPO
 from ..ui.colors import info, success, warning, error, ask
 
@@ -8,7 +9,80 @@ try:
 except ImportError:
 	requests = None
 
-def check_for_updates(silent=False):
+def _git_available():
+	try:
+		r = subprocess.run(["git", "--version"], capture_output=True, text=True, timeout=5)
+		return r.returncode == 0
+	except Exception:
+		return False
+
+def _in_git_repo():
+	try:
+		r = subprocess.run(["git", "rev-parse", "--is-inside-work-tree"],
+						   capture_output=True, text=True, timeout=5)
+		return r.returncode == 0 and r.stdout.strip() == "true"
+	except Exception:
+		return False
+
+def _git_pull(silent=False):
+	try:
+		if not silent:
+			info("Running git pull ...")
+		r = subprocess.run(["git", "pull"], capture_output=True, text=True, timeout=60)
+		out = ((r.stdout or "") + (r.stderr or "")).strip()
+		if r.returncode == 0:
+			if "Already up to date" in out or "Already up-to-date" in out:
+				if not silent:
+					success("Already up to date (git).")
+				return None
+			if not silent:
+				success("Updated via git pull. Please restart ZipRex.")
+				if out:
+					print(out)
+				sys.exit(0)
+			return out
+		else:
+			if not silent:
+				error("git pull failed:")
+				if out:
+					print(out)
+			return None
+	except Exception as e:
+		if not silent:
+			error(f"git pull error: {e}")
+		return None
+
+def _check_updates_git(silent=False):
+	try:
+		subprocess.run(["git", "fetch", "--quiet"], capture_output=True, text=True, timeout=30)
+	except Exception as e:
+		if not silent:
+			warning(f"Could not reach git remote: {e}")
+		return None
+	try:
+		r = subprocess.run(["git", "rev-list", "HEAD..@{u}", "--count"],
+						   capture_output=True, text=True, timeout=10)
+		if r.returncode != 0:
+			return _git_pull(silent)
+		behind = int((r.stdout or "0").strip() or 0)
+	except Exception:
+		return _git_pull(silent)
+	if behind <= 0:
+		if not silent:
+			success(f"You are on the latest version ({VERSION}).")
+		return None
+	if silent:
+		return None
+	warning(f"{behind} new commit(s) available on GitHub.")
+	try:
+		ans = ask("Pull latest changes now? (y/n): ").lower()
+	except (EOFError, KeyboardInterrupt):
+		ans = "n"
+	if ans == "y":
+		return _git_pull(silent=False)
+	return None
+
+def _check_updates_http(silent=False):
 	if requests is None:
 		if not silent:
 			warning("requests not installed. Skipping update check.")
@@ -48,6 +122,11 @@ def check_for_updates(silent=False):
 			success(f"You are on the latest version ({VERSION})")
 		return None
 
+def check_for_updates(silent=False):
+	if _git_available() and _in_git_repo():
+		return _check_updates_git(silent)
+	return _check_updates_http(silent)
+
 def update_self():
 	if requests is None:
 		error("requests required for auto-update.")
@@ -65,6 +144,7 @@ def update_self():
 			"ziprex/ui/banner.py",
 			"ziprex/ui/colors.py",
 			"ziprex/core/engine.py",
+			"ziprex/core/ordering.py",
 			"ziprex/core/state.py",
 			"ziprex/utils/update.py",
 		]

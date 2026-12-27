@@ -8,7 +8,7 @@ from ..attacks import (
 	digit_bruteforce, letter_bruteforce, letter_digit_combo,
 	pattern_attack, date_attack, name_year_combo, resume_attack
 )
-from ..attacks.brute import ORDER_CHOICES
+from ..attacks.brute import ORDER_CHOICES, CASE_CHOICES
 from ..utils.update import check_for_updates
 from ..utils.wordlist_gen import generate_wordlist_from_hints
 from ..utils.database import (
@@ -24,6 +24,11 @@ from .widgets import (
 )
 
 WORKERS = max(1, (os.cpu_count() or 2))
+
+ORDER_LABELS = ["Random (recommended)", "Ascending", "Descending", "Middle-out"]
+CASE_LABELS = ["Lowercase (abc)", "Uppercase (ABC)", "Both cases (aA)"]
+STYLE_CHOICES = ["letter_digit", "digit_letter", "mixed"]
+STYLE_LABELS = ["Letters then digits (abc123)", "Digits then letters (123abc)", "Mixed (both orders)"]
 
 SESSION = {
 	"zip_path": None,
@@ -50,14 +55,14 @@ _load_session()
 MENU_ITEMS = [
 	{"key": "1", "name": "Wordlist Attack", "action": "wordlist"},
 	{"key": "2", "name": "Common Passwords", "action": "common"},
-	{"key": "3", "name": "Digit Brute-Force", "action": "digits"},
-	{"key": "4", "name": "Letter Brute-Force", "action": "letters"},
-	{"key": "5", "name": "Date Attack", "action": "dates"},
-	{"key": "6", "name": "Pattern Attack", "action": "pattern"},
-	{"key": "7", "name": "Letter + Digit", "action": "letdig"},
-	{"key": "8", "name": "Name + Year", "action": "nameyear"},
-	{"key": "9", "name": "Hybrid Wordlist", "action": "hybrid"},
-	{"key": "10", "name": "Generate Wordlist", "action": "genwl"},
+	{"key": "3", "name": "Hybrid Wordlist", "action": "hybrid"},
+	{"key": "4", "name": "Generate Wordlist", "action": "genwl"},
+	{"key": "5", "name": "Digit Brute-Force", "action": "digits"},
+	{"key": "6", "name": "Letter Brute-Force", "action": "letters"},
+	{"key": "7", "name": "Date Attack", "action": "dates"},
+	{"key": "8", "name": "Pattern Attack", "action": "pattern"},
+	{"key": "9", "name": "Letter + Digit", "action": "letdig"},
+	{"key": "10", "name": "Name + Year", "action": "nameyear"},
 	{"key": "11", "name": "Resume Attack", "action": "resume"},
 	{"key": "12", "name": "Check Updates", "action": "update"},
 	{"key": "13", "name": "About / Help", "action": "about"},
@@ -162,7 +167,7 @@ def _start_attack(mode_name, total_hint, run_fn, extra=None):
 
 def show_about():
 	os.system("cls" if os.name == "nt" else "clear")
-	print(build_banner())
+	print(build_banner(SESSION.get("zip_path"), SESSION.get("enc")))
 	draw_box_top("ABOUT", 52)
 	draw_box_row(f"Tool     : {TOOL_NAME}")
 	draw_box_row(f"Version  : {VERSION}")
@@ -254,7 +259,7 @@ def main_menu():
 				if length < 1 or length > 10:
 					error("Length must be 1-10")
 				else:
-					order = ask_choice("Search order:", list(ORDER_CHOICES), "random")
+					order = ask_choice("Search order:", list(ORDER_CHOICES), "random", ORDER_LABELS)
 					total = 10 ** length
 					_start_attack("Digit Brute-Force", f"{total:,} candidates (len={length})",
 								  lambda eng: digit_bruteforce(eng, length, order),
@@ -268,8 +273,8 @@ def main_menu():
 				continue
 			try:
 				length = int(ask_default("Letter length:", "3"))
-				case = ask_choice("Case:", ["lower", "upper", "both"], "both")
-				order = ask_choice("Search order:", list(ORDER_CHOICES), "random")
+				case = ask_choice("Letter case:", list(CASE_CHOICES), "both", CASE_LABELS)
+				order = ask_choice("Search order:", list(ORDER_CHOICES), "random", ORDER_LABELS)
 				_start_attack("Letter Brute-Force", f"len={length} case={case}",
 							  lambda eng: letter_bruteforce(eng, length, case, order),
 							  extra={"Order": order})
@@ -303,14 +308,15 @@ def main_menu():
 			if not result:
 				ask_default("Press Enter", "")
 				continue
-			style = ask_choice("Style:", ["letter_digit", "digit_letter", "mixed"], "letter_digit")
+			style = ask_choice("Style:", STYLE_CHOICES, "letter_digit", STYLE_LABELS)
 			try:
 				ll = int(ask_default("Letter count:", "3"))
 				ld = int(ask_default("Digit count:", "3"))
-				order = ask_choice("Search order:", list(ORDER_CHOICES), "random")
+				case = ask_choice("Letter case:", list(CASE_CHOICES), "lower", CASE_LABELS)
+				order = ask_choice("Search order:", list(ORDER_CHOICES), "random", ORDER_LABELS)
 				_start_attack("Letter + Digit", f"{style} L={ll} D={ld}",
-							  lambda eng: letter_digit_combo(eng, style, ll, ld, order),
-							  extra={"Order": order})
+							  lambda eng: letter_digit_combo(eng, style, ll, ld, case, order),
+							  extra={"Case": case, "Order": order})
 			except ValueError:
 				error("Invalid numbers")
 		elif action == "nameyear":

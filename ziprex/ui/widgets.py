@@ -20,10 +20,21 @@ W = Fore.WHITE
 RD = Fore.RED
 
 ARROW = "›"
+PROMPT = f"{B}{G}ziprex {ARROW}{R} "
 STRIP_CODES = [str(C), str(G), str(Y), str(RD), str(M), str(W), str(B), str(R), "\033[0m", "\033[1m"]
 
 def _norm(s):
 	return (s or "").strip().lower()
+
+def _print_prompt():
+	print(f"  {PROMPT}", end="", flush=True)
+
+def _read_line(default=""):
+	try:
+		line = input()
+	except (EOFError, KeyboardInterrupt):
+		return default
+	return line.strip()
 
 WORD_MAP = {
 	"0": 0, "zero": 0, "exit": 0, "quit": 0, "q": 0,
@@ -40,7 +51,6 @@ WORD_MAP = {
 	"11": 11, "eleven": 11, "k": 11, "xi": 11,
 	"12": 12, "twelve": 12, "l": 12, "xii": 12,
 	"13": 13, "thirteen": 13, "m": 13, "xiii": 13,
-	"14": 14, "fourteen": 14, "n": 14, "xiv": 14,
 }
 
 def _visible_len(text):
@@ -61,6 +71,9 @@ def draw_box_top(title="", width=52):
 def draw_box_bottom(width=52):
 	print(f"{B}{C}└{'─' * width}┘{R}")
 
+def draw_box_divider(width=52):
+	print(f"{B}{C}├{'─' * width}┤{R}")
+
 def draw_box_row(text, width=52):
 	visible = _visible_len(text)
 	pad = max(0, width - visible - 2)
@@ -72,6 +85,21 @@ def draw_divider(width=52):
 def status_bar(version="1.0.0", author="MRX605", workers=None):
 	w = f"  {C}·{R} {B}{G}{workers} workers{R}" if workers else ""
 	print(f"{B}{M} ZipRex v{version} {C}{'─' * 18}{M} by {author}{w} {R}")
+
+def draw_dashboard_panel(version, author, cores, zip_path=None, enc=None, width=48):
+	draw_box_top("", width)
+	draw_box_row(f"{B}{M}PASSWORD RECOVERY ENGINE{R}", width)
+	draw_box_row(f"{Y}v{version}{R}  {C}·{R}  {W}by {author}{R}  {C}·{R}  {G}{cores} cores{R}", width)
+	draw_box_divider(width)
+	if not zip_path:
+		draw_box_row(f"{Y}No ZIP loaded{R}", width)
+	else:
+		name = os.path.basename(zip_path)
+		if len(name) > 36:
+			name = name[:33] + "..."
+		draw_box_row(f"{G}{name}{R}", width)
+		draw_box_row(f"{Y}{enc or 'Unknown'}{R}  {C}·{R}  {RD}Locked{R}", width)
+	draw_box_bottom(width)
 
 def zip_status_panel(zip_path=None, enc=None, width=52):
 	draw_box_top("TARGET", width)
@@ -86,16 +114,16 @@ def zip_status_panel(zip_path=None, enc=None, width=52):
 	draw_box_bottom(width)
 
 MENU_GROUPS = [
-	("DICTIONARY ATTACKS", ("1", "2", "9", "10")),
-	("BRUTE-FORCE ATTACKS", ("3", "4", "5", "6", "7", "8")),
+	("DICTIONARY ATTACKS", ("1", "2", "3", "4")),
+	("BRUTE-FORCE ATTACKS", ("5", "6", "7", "8", "9", "10")),
 	("SESSION & UTILITIES", ("11", "12", "13")),
 ]
 
-def select_menu(items, version="1.0.0", author="MRX605", zip_path=None, enc=None, workers=None):
+def select_menu(items, version="1.0.0", author="MRX605", zip_path=None, enc=None, workers=None, cores=None):
 	os.system("cls" if os.name == "nt" else "clear")
-	from .banner import build_banner
-	print(build_banner())
-	zip_status_panel(zip_path, enc)
+	from .banner import LOGO
+	print(LOGO)
+	draw_dashboard_panel(version, author, cores or workers or 1, zip_path, enc)
 	by_key = {str(i.get("key")): i for i in items}
 	print()
 	for title, keys in MENU_GROUPS:
@@ -111,15 +139,9 @@ def select_menu(items, version="1.0.0", author="MRX605", zip_path=None, enc=None
 		print(f"  {B}{RD}{'0':>2}{R}  {B}{W}{exit_item.get('name', '')}{R}\n")
 	status_bar(version, author, workers)
 	print(f"  {B}{Y}Type a number then Enter{R}")
-	print(f"  {B}{C}{ARROW}{R} ", end="", flush=True)
+	_print_prompt()
 
-	try:
-		line = input().strip()
-	except EOFError:
-		return {"action": "exit"}
-	except KeyboardInterrupt:
-		return {"action": "exit"}
-
+	line = _read_line()
 	if not line:
 		return items[0] if items else {"action": "exit"}
 
@@ -148,11 +170,8 @@ def select_menu(items, version="1.0.0", author="MRX605", zip_path=None, enc=None
 def confirm_yes_no(prompt="Continue?", default=True):
 	def_hint = "Y" if default else "N"
 	print(f"\n  {B}{C}{prompt}{R} {B}{Y}[Y/N] default [{def_hint}]{R}")
-	print(f"  {B}{C}{ARROW}{R} ", end="", flush=True)
-	try:
-		line = input().strip()
-	except (EOFError, KeyboardInterrupt):
-		return default
+	_print_prompt()
+	line = _read_line()
 	if not line:
 		return default
 	k = _norm(line)
@@ -167,22 +186,29 @@ def ask_default(prompt, default=""):
 		print(f"  {B}{C}{prompt}{R} {B}{Y}[{default}]{R}")
 	else:
 		print(f"  {B}{C}{prompt}{R}")
-	print(f"  {B}{C}{ARROW}{R} ", end="", flush=True)
-	try:
-		line = input().strip()
-	except (EOFError, KeyboardInterrupt):
-		return default
+	_print_prompt()
+	line = _read_line(default)
 	return line if line else default
 
-def ask_choice(prompt, choices, default=None):
-	default = default or choices[0]
-	print(f"  {B}{C}{prompt}{R} {B}{Y}[{' / '.join(choices)}] default [{default}]{R}")
-	print(f"  {B}{C}{ARROW}{R} ", end="", flush=True)
-	try:
-		line = input().strip()
-	except (EOFError, KeyboardInterrupt):
+def ask_choice(prompt, choices, default=None, labels=None):
+	default = default if default in choices else choices[0]
+	default_index = choices.index(default)
+	print(f"\n  {B}{C}{prompt}{R}")
+	for i, c in enumerate(choices):
+		label = labels[i] if labels and i < len(labels) else c
+		tag = f"  {B}{Y}(default){R}" if i == default_index else ""
+		print(f"  {B}{C}{i + 1:>2}{R}  {B}{W}{label}{R}{tag}")
+	_print_prompt()
+	line = _read_line()
+	if not line:
 		return default
 	k = _norm(line)
+	try:
+		n = int(k)
+		if 1 <= n <= len(choices):
+			return choices[n - 1]
+	except ValueError:
+		pass
 	for c in choices:
 		if k == c.lower():
 			return c
@@ -199,11 +225,8 @@ def pick_from_list(title, options, allow_custom=True, custom_label="Custom path.
 		draw_box_row(f"{i+1}. {label}")
 	draw_box_bottom(48)
 	print(f"  {B}{Y}Type number then Enter{R}")
-	print(f"  {B}{C}{ARROW}{R} ", end="", flush=True)
-	try:
-		line = input().strip()
-	except (EOFError, KeyboardInterrupt):
-		return None
+	_print_prompt()
+	line = _read_line()
 	if not line:
 		return items[0] if items else None
 	k = _norm(line)

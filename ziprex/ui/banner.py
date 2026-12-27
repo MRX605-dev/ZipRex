@@ -32,20 +32,14 @@ def _cores():
 	except Exception:
 		return 1
 
-def build_banner():
-	from .widgets import draw_box_top, draw_box_bottom, draw_box_row
-	cores = _cores()
-	lines = [LOGO]
+def build_banner(zip_path=None, enc=None):
+	from .widgets import draw_dashboard_panel
 	import io
 	import contextlib
 	buf = io.StringIO()
 	with contextlib.redirect_stdout(buf):
-		draw_box_top("", 48)
-		draw_box_row(f"{B}{M}PASSWORD RECOVERY ENGINE{R}", 48)
-		draw_box_row(f"{Y}v{VERSION}{R}  {C}·{R}  {W}by {AUTHOR}{R}  {C}·{R}  {G}{cores} cores{R}", 48)
-		draw_box_bottom(48)
-	lines.append(buf.getvalue())
-	return "\n".join(lines)
+		draw_dashboard_panel(VERSION, AUTHOR, _cores(), zip_path, enc)
+	return LOGO + "\n" + buf.getvalue()
 
 BANNER = build_banner()
 

@@ -26,7 +26,7 @@ def resume_attack(engine):
 	elif mode == "pattern":
 		return pattern_attack(engine, extra.get("pattern"), resume_from=last)
 	elif mode == "let_dig":
-		return letter_digit_combo(engine, extra.get("style"), extra.get("ll"), extra.get("ld"), extra.get("order", "random"), resume_from=last)
+		return letter_digit_combo(engine, extra.get("style"), extra.get("ll"), extra.get("ld"), extra.get("case", "lower"), extra.get("order", "random"), resume_from=last)
 	elif mode == "name_year":
 		return name_year_combo(engine, extra.get("name"), extra.get("ys"), extra.get("ye"), resume_from=last)
 	elif mode == "hybrid":
