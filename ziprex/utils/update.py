@@ -1,5 +1,6 @@
 import os
 import sys
+import time
 import subprocess
 from ..constants import VERSION, GITHUB_RAW, GITHUB_REPO
 from ..ui.colors import info, success, warning, error, ask
@@ -8,6 +9,18 @@ try:
 	import requests
 except ImportError:
 	requests = None
+
+def _restart_self():
+	try:
+		python = sys.executable
+		os.execv(python, [python] + sys.argv)
+	except Exception:
+		try:
+			os.execv(sys.argv[0], sys.argv)
+		except Exception as e:
+			error(f"Could not auto-restart: {e}")
+			warning("Please restart ZipRex manually.")
+			sys.exit(0)
 
 def _git_available():
 	try:
@@ -36,10 +49,9 @@ def _git_pull(silent=False):
 					success("Already up to date (git).")
 				return None
 			if not silent:
-				success("Updated via git pull. Please restart ZipRex.")
-				if out:
-					print(out)
-				sys.exit(0)
+				success("Updated successfully. Restarting ZipRex...")
+				time.sleep(1)
+				_restart_self()
 			return out
 		else:
 			if not silent:
@@ -163,8 +175,9 @@ def update_self():
 			except Exception:
 				pass
 		if ok:
-			success(f"Updated {ok} file(s). Please restart ZipRex.")
-			sys.exit(0)
+			success(f"Updated {ok} file(s). Restarting ZipRex...")
+			time.sleep(1)
+			_restart_self()
 		else:
 			error("Update failed. No files downloaded.")
 	except Exception as e:

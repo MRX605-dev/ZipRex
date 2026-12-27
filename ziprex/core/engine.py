@@ -54,6 +54,7 @@ def _mode_summary(extra):
 
 def _init_worker(zip_path, counter):
 	global _worker_zip_path, _worker_names, _worker_counter
+	signal.signal(signal.SIGINT, signal.SIG_IGN)
 	_worker_zip_path = zip_path
 	_worker_counter = counter
 	with pyzipper.AESZipFile(zip_path, "r") as zf:
@@ -230,42 +231,43 @@ class AttackEngine:
 		display_thread = threading.Thread(target=display_loop, daemon=True)
 		print()
 		display_thread.start()
+		result_found = None
 		try:
-			for found, count, last_pwd in pool.imap(_test_chunk, chunks):
-				if last_pwd is not None:
-					self.last_pwd = last_pwd
-				if found:
-					stop_display.set()
-					display_thread.join(timeout=1)
-					self.tried = shared_counter.value
-					pool.terminate()
-					pool.join()
-					self._on_found(found)
-					return found
-				if self.stop_requested:
-					stop_display.set()
-					display_thread.join(timeout=1)
-					self.tried = shared_counter.value
-					pool.terminate()
-					pool.join()
-					state = {
-						"zip_path": self.zip_path,
-						"enc_type": self.enc_type,
-						"tried": self.tried,
-						"last_pwd": self.last_pwd,
-						"mode": self.state_extra.get("mode", "unknown"),
-						"extra": self.state_extra
-					}
-					save_state(state)
-					_clear_line()
-					warning("Interrupt received. State saved.")
-					info("Resume later with option 11.")
-					return None
+			try:
+				for found, count, last_pwd in pool.imap(_test_chunk, chunks):
+					if last_pwd is not None:
+						self.last_pwd = last_pwd
+					if found:
+						result_found = found
+						break
+					if self.stop_requested:
+						break
+			except KeyboardInterrupt:
+				self.stop_requested = True
+
 			stop_display.set()
 			display_thread.join(timeout=1)
 			self.tried = shared_counter.value
-			pool.close()
+			pool.terminate()
 			pool.join()
+
+			if result_found:
+				self._on_found(result_found)
+				return result_found
+			if self.stop_requested:
+				state = {
+					"zip_path": self.zip_path,
+					"enc_type": self.enc_type,
+					"tried": self.tried,
+					"last_pwd": self.last_pwd,
+					"mode": self.state_extra.get("mode", "unknown"),
+					"extra": self.state_extra
+				}
+				save_state(state)
+				_clear_line()
+				warning("Interrupt received. State saved.")
+				info("Resume later with option 11.")
+				return None
 			_clear_line()
 			warning("Password not found in this attack.")
 			return None
